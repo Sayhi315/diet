@@ -1,0 +1,3914 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <!-- iOS Safari PWA 與安全區域設定（相容動態島與底部 Home Indicator） -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="碳循環飲控" />
+  <meta name="theme-color" content="#F6F3EC" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>碳循環減脂儀表板｜每日結算與自動配餐</title>
+
+  <!-- 動態產生 180x180 PNG Apple Touch Icon（溫暖燕麥底＋鼠尾草綠葉與碳水波浪） -->
+  <script>
+    (function generateAppleTouchIcon() {
+      try {
+        var canvas = document.createElement('canvas');
+        canvas.width = 180;
+        canvas.height = 180;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        // 燕麥米色背景
+        ctx.fillStyle = '#F6F3EC';
+        ctx.fillRect(0, 0, 180, 180);
+
+        // 鼠尾草綠圓角主圖塊
+        var r = 40, x = 20, y = 20, w = 140, h = 140;
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+        ctx.fillStyle = '#5C7662';
+        ctx.fill();
+
+        // 極簡潔淨葉片圖騰
+        ctx.beginPath();
+        ctx.moveTo(90, 44);
+        ctx.bezierCurveTo(124, 52, 130, 86, 90, 110);
+        ctx.bezierCurveTo(50, 86, 56, 52, 90, 44);
+        ctx.closePath();
+        ctx.fillStyle = '#FAF8F4';
+        ctx.fill();
+
+        // 葉脈
+        ctx.beginPath();
+        ctx.moveTo(90, 60);
+        ctx.lineTo(90, 110);
+        ctx.strokeStyle = '#5C7662';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // 碳水循環波浪曲線（暖琥珀色）
+        ctx.beginPath();
+        ctx.moveTo(44, 129);
+        ctx.bezierCurveTo(64, 115, 76, 141, 90, 128);
+        ctx.bezierCurveTo(104, 115, 118, 141, 136, 124);
+        ctx.strokeStyle = '#F2C196';
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        var dataUrl = canvas.toDataURL('image/png');
+        var appleLink = document.createElement('link');
+        appleLink.rel = 'apple-touch-icon';
+        appleLink.sizes = '180x180';
+        appleLink.href = dataUrl;
+        document.head.appendChild(appleLink);
+
+        var favLink = document.createElement('link');
+        favLink.rel = 'icon';
+        favLink.type = 'image/png';
+        favLink.href = dataUrl;
+        document.head.appendChild(favLink);
+      } catch (err) {
+        // 靜默忽略不支援 Canvas 的環境
+      }
+    })();
+  </script>
+
+  <style>
+    /* =========================================================================
+       設計系統色彩變數（溫暖燕麥米色系＋鼠尾草綠＋暖琥珀＋柔和陶土紅）
+       ========================================================================= */
+    :root {
+      --bg-page: #F6F3EC;
+      --bg-card: #FFFFFF;
+      --bg-soft: #FAF8F4;
+      --bg-pill: #EFECE4;
+      --border: #E6E0D5;
+      --border-soft: #EFEAE0;
+
+      --ink: #2F3631;
+      --ink-secondary: #676D66;
+      --ink-muted: #949991;
+
+      --sage: #5C7662;
+      --sage-dark: #475E4D;
+      --sage-light: #ECF3EE;
+      --sage-border: #CCDEC9;
+
+      --mid: #B8862D;
+      --mid-light: #FBF4E2;
+      --mid-border: #ECD9AC;
+
+      --amber: #D97736;
+      --amber-dark: #A95721;
+      --amber-light: #FDF1E7;
+      --amber-border: #F2CEB1;
+
+      --terra: #C85A53;
+      --terra-dark: #9D3F39;
+      --terra-light: #FDEEEC;
+      --terra-border: #F0C2BD;
+
+      --radius-card: 20px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+      --shadow-card: 0 2px 12px rgba(47, 54, 49, 0.045);
+      --shadow-sheet: 0 10px 30px rgba(47, 54, 49, 0.18);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      background-color: var(--bg-page);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      touch-action: manipulation;
+      transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    /* 強制所有輸入欄位 16px，徹底避免 iOS Safari 點擊輸入時自動放大畫面 */
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 16px !important;
+      color: var(--ink);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      width: 100%;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--sage);
+      background: #FFFFFF;
+    }
+
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border-radius: 6px;
+      -webkit-appearance: checkbox;
+      appearance: checkbox;
+      accent-color: var(--sage);
+      flex-shrink: 0;
+    }
+
+    select {
+      background-image: linear-gradient(45deg, transparent 50%, var(--ink-secondary) 50%),
+                        linear-gradient(135deg, var(--ink-secondary) 50%, transparent 50%);
+      background-position: calc(100% - 16px) center, calc(100% - 11px) center;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 32px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       主外殼與頂部 Sticky Header（相容 iPhone 動態島安全距離）
+       ========================================================================= */
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(246, 243, 236, 0.9);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      padding: max(14px, env(safe-area-inset-top)) 16px 12px 16px;
+      border-bottom: 1px solid rgba(230, 224, 213, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .settings-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sage-dark);
+      box-shadow: 0 1px 4px rgba(47, 54, 49, 0.05);
+      flex-shrink: 0;
+    }
+
+    .goal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--sage-light);
+      border: 1px solid var(--sage-border);
+      color: #364F3C;
+      border-radius: var(--radius-pill);
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      align-self: flex-start;
+      line-height: 1.3;
+    }
+
+    /* 三段碳水模式卡片切換 */
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--ink-secondary);
+      text-align: center;
+    }
+
+    .mode-btn-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .mode-btn-sub {
+      font-size: 10.5px;
+      margin-top: 2px;
+      opacity: 0.88;
+    }
+
+    .mode-btn.active-low {
+      background: var(--sage-light);
+      border-color: var(--sage-border);
+      color: #344F3B;
+      box-shadow: 0 2px 8px rgba(92, 118, 98, 0.14);
+    }
+
+    .mode-btn.active-mid {
+      background: var(--mid-light);
+      border-color: var(--mid-border);
+      color: #845F1A;
+      box-shadow: 0 2px 8px rgba(184, 134, 45, 0.14);
+    }
+
+    .mode-btn.active-high {
+      background: var(--amber-light);
+      border-color: var(--amber-border);
+      color: var(--amber-dark);
+      box-shadow: 0 2px 8px rgba(217, 119, 54, 0.15);
+    }
+
+    .redline-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
+
+    .redline-bar strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .redline-sep {
+      color: #CFC8BC;
+    }
+
+    /* =========================================================================
+       主內容區與共用卡片元件
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      padding: 14px 16px calc(94px + env(safe-area-inset-bottom)) 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .card-soft {
+      background: var(--bg-soft);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-subtitle {
+      margin: 2px 0 0 0;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+
+    /* 日期導覽列 */
+    .date-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 7px 10px;
+    }
+
+    .date-nav-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .date-label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .today-jump-btn {
+      background: var(--sage-light);
+      color: var(--sage-dark);
+      border-radius: var(--radius-pill);
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* 熱量進度條與狀態膠囊 */
+    .kcal-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kcal-big {
+      font-size: 31px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .kcal-target {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin-left: 4px;
+    }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    .status-ok { background: var(--sage-light); color: var(--sage-dark); }
+    .status-warn { background: var(--amber-light); color: var(--amber-dark); }
+    .status-danger { background: var(--terra-light); color: var(--terra-dark); }
+
+    .progress-track {
+      width: 100%;
+      height: 11px;
+      background: #EDE9E0;
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+
+    /* 碳油蹺蹺板警示盒 */
+    .alert-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .alert-box {
+      font-size: 12.5px;
+      line-height: 1.5;
+      padding: 9px 12px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--ink-secondary);
+    }
+
+    .alert-box.is-danger {
+      background: var(--terra-light);
+      border-color: var(--terra-border);
+      color: var(--terra-dark);
+      font-weight: 600;
+    }
+
+    .alert-box.is-warn {
+      background: var(--amber-light);
+      border-color: var(--amber-border);
+      color: var(--amber-dark);
+      font-weight: 600;
+    }
+
+    .alert-box.is-ok {
+      background: var(--sage-light);
+      border-color: var(--sage-border);
+      color: #344F3B;
+      font-weight: 600;
+    }
+
+    /* 三大營養素圓環網格 */
+    .rings-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .ring-card {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 12px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 66px;
+      height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-svg {
+      width: 66px;
+      height: 66px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-pct {
+      position: absolute;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ring-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-top: 6px;
+      color: var(--ink);
+    }
+
+    .ring-val {
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 2px;
+      color: var(--ink-secondary);
+    }
+
+    .ring-rem {
+      font-size: 10.5px;
+      margin-top: 2px;
+      color: var(--ink-muted);
+    }
+
+    /* 飲水追蹤器 */
+    .water-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .water-actions {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr 0.9fr;
+      gap: 7px;
+    }
+
+    .water-btn-main {
+      background: var(--sage-light);
+      border: 1px solid var(--sage-border);
+      color: var(--sage-dark);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .water-btn-sub {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .water-btn-minus {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    /* 智慧補缺口小幫手 */
+    .helper-text {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #464C47;
+    }
+
+    .helper-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--sage-dark);
+      white-space: nowrap;
+    }
+
+    /* 快速記錄區與分類膠囊 */
+    .open-custom-cta {
+      width: 100%;
+      background: linear-gradient(135deg, #5C7662 0%, #4A6350 100%);
+      color: #FFFFFF;
+      border-radius: 15px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 3px 10px rgba(92, 118, 98, 0.24);
+    }
+
+    .cat-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .cat-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+    }
+
+    .cat-pill.active {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #FFFFFF;
+    }
+
+    .food-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 300px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .food-item-row {
+      width: 100%;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .food-item-trigger {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      padding: 0;
+    }
+
+    .food-item-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .food-item-macros {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    .food-add-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--sage);
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logged-row {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .del-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      color: var(--ink-muted);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .del-icon-btn:active {
+      background: var(--terra-light);
+      color: var(--terra);
+    }
+
+    /* 通用按鈕 */
+    .btn-primary {
+      width: 100%;
+      background: var(--sage);
+      color: #FFFFFF;
+      font-size: 14.5px;
+      font-weight: 700;
+      padding: 13px 16px;
+      border-radius: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(92, 118, 98, 0.22);
+    }
+
+    .btn-secondary {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn-pill-sage {
+      background: var(--sage-light);
+      border: 1px solid var(--sage-border);
+      color: var(--sage-dark);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    .btn-danger-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 4px 6px;
+    }
+
+    /* =========================================================================
+       TAB 2：決策鐵則勾選卡片與自動配餐器
+       ========================================================================= */
+    .rule-card {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .rule-card.is-done {
+      background: #F3F8F4;
+      border-color: var(--sage-border);
+    }
+
+    .rule-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #CCC5B8;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      color: transparent;
+      transition: all 0.2s ease;
+    }
+
+    .rule-card.is-done .rule-check {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #FFFFFF;
+    }
+
+    .rule-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    .rule-card.is-done .rule-title {
+      color: #344F3B;
+    }
+
+    .rule-desc {
+      margin: 4px 0 0 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+
+    .macro-summary-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 11px 6px;
+      text-align: center;
+    }
+
+    .meal-slot-card {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 15px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .meal-slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .slot-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--sage-dark);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 8px;
+    }
+
+    /* =========================================================================
+       TAB 3：一週藍圖、波浪圖與體重趨勢
+       ========================================================================= */
+    .week-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 8px 10px;
+    }
+
+    .week-row.is-today {
+      background: #F2F7F3;
+      border-color: var(--sage-border);
+    }
+
+    .week-day-col {
+      width: 38px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .week-mode-pill {
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .pill-low { background: var(--sage-light); border-color: var(--sage-border); color: #344F3B; }
+    .pill-mid { background: var(--mid-light); border-color: var(--mid-border); color: #845F1A; }
+    .pill-high { background: var(--amber-light); border-color: var(--amber-border); color: var(--amber-dark); }
+
+    .week-note-input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px !important;
+      background: rgba(255, 255, 255, 0.85);
+      border-color: transparent;
+      border-radius: 10px;
+    }
+
+    .chart-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 10px 8px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .chart-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .weight-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .weight-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .milestone-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 15px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .milestone-row {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    /* =========================================================================
+       底部毛玻璃 iOS 分頁導覽列
+       ========================================================================= */
+    .ios-tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(250, 248, 244, 0.88);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(226, 220, 208, 0.9);
+      padding-top: 8px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+
+    .ios-tab-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 0 8px;
+    }
+
+    .ios-tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px 2px;
+      color: var(--ink-muted);
+      border-radius: 12px;
+    }
+
+    .ios-tab-btn.active {
+      color: var(--sage);
+    }
+
+    .ios-tab-icon {
+      font-size: 19px;
+      line-height: 1.1;
+    }
+
+    .ios-tab-label {
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.15;
+    }
+
+    .ios-tab-btn.active .ios-tab-label {
+      font-weight: 700;
+    }
+
+    /* =========================================================================
+       Bottom-Sheet Modal 與搜尋／AI 估算元件
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(34, 38, 35, 0.46);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    @media (min-width: 520px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-sheet {
+      background: var(--bg-card);
+      width: 100%;
+      max-width: 460px;
+      max-height: 92vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 24px 24px 0 0;
+      padding: 18px 18px calc(22px + env(safe-area-inset-bottom)) 18px;
+      box-shadow: var(--shadow-sheet);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 520px) {
+      .modal-sheet {
+        border-radius: 24px;
+        padding-bottom: 20px;
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--bg-pill);
+      color: var(--ink-secondary);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 5px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .form-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    /* 食物輸入列＋AI 估算按鈕 */
+    .food-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .ai-estimate-btn {
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #D97736 0%, #C46326 100%);
+      color: #FFFFFF;
+      border-radius: 12px;
+      padding: 0 13px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(217, 119, 54, 0.28);
+    }
+
+    .ai-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 快捷搜尋提示膠囊 */
+    .hint-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-top: 7px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .hint-chip {
+      background: var(--bg-pill);
+      color: var(--ink-secondary);
+      border-radius: var(--radius-pill);
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    /* 自動搜尋下拉建議列表 */
+    .search-dropdown {
+      margin-top: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--sage-border);
+      border-radius: 14px;
+      max-height: 210px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      box-shadow: 0 6px 18px rgba(47, 54, 49, 0.09);
+    }
+
+    .search-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .search-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-item:active {
+      background: var(--sage-light);
+    }
+
+    .search-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .search-item-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .search-item-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-pill);
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+    }
+
+    .search-item-tag.is-custom {
+      background: var(--sage-light);
+      color: var(--sage-dark);
+    }
+
+    .search-item-macros {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    /* 來源提示與份量倍率快捷列 */
+    .source-banner {
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .source-banner.is-db {
+      background: var(--sage-light);
+      border: 1px solid var(--sage-border);
+      color: #324C38;
+    }
+
+    .source-banner.is-ai {
+      background: var(--amber-light);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-dark);
+    }
+
+    .source-banner.is-error {
+      background: var(--terra-light);
+      border: 1px solid var(--terra-border);
+      color: var(--terra-dark);
+    }
+
+    .portion-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 8px 10px;
+    }
+
+    .portion-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .portion-btns {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .portion-btn {
+      padding: 5px 9px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+    }
+
+    .portion-btn.active {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #FFFFFF;
+    }
+
+    /* 設定頁區塊 */
+    .section-divider {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .key-input-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .icon-square-btn {
+      flex-shrink: 0;
+      height: 42px;
+      padding: 0 11px;
+      border-radius: 11px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ios-guide-box {
+      background: var(--sage-light);
+      border: 1px solid var(--sage-border);
+      border-radius: 15px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #324C38;
+    }
+
+    .ios-guide-box ol {
+      margin: 6px 0 0 0;
+      padding-left: 18px;
+    }
+
+    /* Toast 浮動提示 */
+    .toast-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: calc(86px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 14px);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 90vw;
+    }
+
+    .toast-wrap.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast-pill {
+      background: rgba(47, 54, 49, 0.95);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ================= 頂部 Sticky 狀態儀表板 ================= -->
+    <header class="sticky-header">
+      <div class="header-top">
+        <h1 class="app-title">碳循環減脂儀表板</h1>
+        <button id="openSettingsBtn" type="button" class="settings-btn">
+          <span>⚙️</span>
+          <span>設定與備份</span>
+        </button>
+      </div>
+
+      <div id="goalPill" class="goal-pill tabular"></div>
+
+      <!-- 三段碳水循環切換卡片 -->
+      <div id="modeSwitcher" class="mode-switcher" role="group" aria-label="今日碳循環模式">
+        <button type="button" data-mode="low" class="mode-btn">
+          <span class="mode-btn-title">🟢 低碳日</span>
+          <span class="mode-btn-sub">休息燃脂</span>
+        </button>
+        <button type="button" data-mode="mid" class="mode-btn">
+          <span class="mode-btn-title">🟡 中碳日</span>
+          <span class="mode-btn-sub">重訓/日常跑</span>
+        </button>
+        <button type="button" data-mode="high" class="mode-btn">
+          <span class="mode-btn-title">🟠 高碳日</span>
+          <span class="mode-btn-sub">間歇/LSD補醣</span>
+        </button>
+      </div>
+
+      <div id="redlineBar" class="redline-bar tabular"></div>
+    </header>
+
+    <!-- ================= 主內容分頁區 ================= -->
+    <main class="main-content">
+
+      <!-- ============ TAB 1：📊 今日結算 ============ -->
+      <section id="tab-today" class="tab-pane">
+
+        <!-- 日期切換條 -->
+        <div class="date-nav">
+          <button id="prevDateBtn" type="button" class="date-nav-btn">← 前一日</button>
+          <div class="date-label-wrap tabular">
+            <span id="dateLabel"></span>
+            <button id="jumpTodayBtn" type="button" class="today-jump-btn hidden">回今天</button>
+          </div>
+          <button id="nextDateBtn" type="button" class="date-nav-btn">後一日 →</button>
+        </div>
+
+        <!-- 熱量與三大營養素主卡片 -->
+        <div class="card">
+          <div>
+            <div class="kcal-head">
+              <div>
+                <div style="font-size:12px;font-weight:600;color:var(--ink-secondary);margin-bottom:3px;">今日熱量攝取</div>
+                <div class="tabular">
+                  <span id="kcalConsumed" class="kcal-big">0</span>
+                  <span id="kcalTargetText" class="kcal-target">/ 1,350 kcal</span>
+                </div>
+              </div>
+              <span id="kcalStatusPill" class="status-pill status-ok tabular">剩餘 1,350 kcal</span>
+            </div>
+            <div class="progress-track" style="margin-top:10px;">
+              <div id="kcalProgressFill" class="progress-fill" style="width:0%;background:var(--sage);"></div>
+            </div>
+          </div>
+
+          <!-- 碳油蹺蹺板即時警示 -->
+          <div id="seesawAlerts" class="alert-stack"></div>
+
+          <!-- 三大營養素 SVG 圓環 -->
+          <div class="rings-grid">
+            <div class="ring-card">
+              <div class="ring-wrap">
+                <svg class="ring-svg" viewBox="0 0 66 66">
+                  <circle cx="33" cy="33" r="27" fill="none" stroke="#EAE4D9" stroke-width="6"></circle>
+                  <circle id="ringP" cx="33" cy="33" r="27" fill="none" stroke="#5C7662" stroke-width="6"
+                    stroke-linecap="round" stroke-dasharray="169.65" stroke-dashoffset="169.65"
+                    style="transition:stroke-dashoffset 0.45s ease;"></circle>
+                </svg>
+                <span id="pctP" class="ring-pct tabular">0%</span>
+              </div>
+              <div class="ring-name">蛋白質</div>
+              <div id="valP" class="ring-val tabular">0 / 100g</div>
+              <div id="remP" class="ring-rem tabular">剩 100g</div>
+            </div>
+
+            <div class="ring-card">
+              <div class="ring-wrap">
+                <svg class="ring-svg" viewBox="0 0 66 66">
+                  <circle cx="33" cy="33" r="27" fill="none" stroke="#EAE4D9" stroke-width="6"></circle>
+                  <circle id="ringC" cx="33" cy="33" r="27" fill="none" stroke="#D97736" stroke-width="6"
+                    stroke-linecap="round" stroke-dasharray="169.65" stroke-dashoffset="169.65"
+                    style="transition:stroke-dashoffset 0.45s ease;"></circle>
+                </svg>
+                <span id="pctC" class="ring-pct tabular">0%</span>
+              </div>
+              <div class="ring-name">碳水化合物</div>
+              <div id="valC" class="ring-val tabular">0 / 135g</div>
+              <div id="remC" class="ring-rem tabular">剩 135g</div>
+            </div>
+
+            <div class="ring-card">
+              <div class="ring-wrap">
+                <svg class="ring-svg" viewBox="0 0 66 66">
+                  <circle cx="33" cy="33" r="27" fill="none" stroke="#EAE4D9" stroke-width="6"></circle>
+                  <circle id="ringF" cx="33" cy="33" r="27" fill="none" stroke="#8C7B65" stroke-width="6"
+                    stroke-linecap="round" stroke-dasharray="169.65" stroke-dashoffset="169.65"
+                    style="transition:stroke-dashoffset 0.45s ease;"></circle>
+                </svg>
+                <span id="pctF" class="ring-pct tabular">0%</span>
+              </div>
+              <div class="ring-name">脂肪</div>
+              <div id="valF" class="ring-val tabular">0 / 45g</div>
+              <div id="remF" class="ring-rem tabular">剩 45g</div>
+            </div>
+          </div>
+
+          <!-- 飲水追蹤器 -->
+          <div class="water-box">
+            <div class="card-header">
+              <span style="font-size:13px;font-weight:700;">💧 飲水追蹤（2,200–2,500ml）</span>
+              <span id="waterValueText" class="tabular" style="font-size:13px;font-weight:700;color:var(--sage);">0 / 2,300 ml</span>
+            </div>
+            <div class="progress-track" style="height:9px;">
+              <div id="waterProgressFill" class="progress-fill" style="width:0%;background:#5B8B7D;"></div>
+            </div>
+            <div class="water-actions">
+              <button type="button" data-water="300" class="water-btn-main water-adj-btn tabular">+300ml 餐前水</button>
+              <button type="button" data-water="200" class="water-btn-sub water-adj-btn tabular">+200ml</button>
+              <button type="button" data-water="-100" class="water-btn-minus water-adj-btn tabular">-100ml</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 智慧補缺口小幫手 -->
+        <div class="card card-soft">
+          <div class="card-header">
+            <h2 class="card-title">💡 智慧補缺口小幫手</h2>
+            <span id="helperBadge" class="helper-badge">即時演算</span>
+          </div>
+          <p id="helperText" class="helper-text"></p>
+        </div>
+
+        <!-- 快速記錄區 -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🍽️ 快速記錄區</h2>
+            <span class="helper-badge">內建 110+ 台灣食物</span>
+          </div>
+
+          <!-- 顯眼的新增食物按鈕（開啟自動搜尋庫 + AI 估算） -->
+          <button id="openCustomFoodModalBtn" type="button" class="open-custom-cta">
+            <span>＋</span>
+            <span>新增自訂食物（搜尋庫 / AI 估算）</span>
+          </button>
+
+          <!-- 分類篩選膠囊 -->
+          <div id="foodCategoryRow" class="cat-scroll">
+            <button type="button" data-cat="all" class="cat-pill active">全部</button>
+            <button type="button" data-cat="protein" class="cat-pill">蛋白質</button>
+            <button type="button" data-cat="carb" class="cat-pill">優質碳水</button>
+            <button type="button" data-cat="convenience" class="cat-pill">超商外食</button>
+            <button type="button" data-cat="custom" class="cat-pill">我的常用</button>
+          </div>
+
+          <div id="quickFoodList" class="food-list"></div>
+        </div>
+
+        <!-- 今日已記錄清單 -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <span>📝 今日已記錄清單</span>
+              <span id="loggedCountBadge" class="helper-badge tabular">0 筆</span>
+            </h2>
+            <button id="clearTodayBtn" type="button" class="btn-danger-text">清空今日</button>
+          </div>
+          <div id="loggedFoodsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2：🧭 鐵則與配餐 ============ -->
+      <section id="tab-rules" class="tab-pane hidden">
+
+        <!-- 蕭捷健每日 5 條決策鐵則 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">🧭 蕭捷健碳循環・每日鐵則</h2>
+              <p class="card-subtitle">點擊勾選每日執行狀況，各日期進度獨立自動儲存</p>
+            </div>
+            <span id="rulesProgressBadge" class="status-pill status-ok tabular">0/5</span>
+          </div>
+          <div id="rulesChecklist" style="display:flex;flex-direction:column;gap:9px;"></div>
+        </div>
+
+        <!-- 自動配餐器（低/中/高各 3 套共 9 套台灣菜單） -->
+        <div class="card">
+          <div class="card-header" style="align-items:flex-start;">
+            <div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <h2 class="card-title">🍱 自動配餐器</h2>
+                <span id="plannerModeBadge" class="status-pill status-ok">🟡 中碳日</span>
+              </div>
+              <p id="plannerSetTitle" class="card-subtitle" style="font-weight:700;color:var(--sage-dark);margin-top:4px;"></p>
+            </div>
+            <button id="shufflePlanBtn" type="button" class="btn-secondary">🎲 換一套配餐</button>
+          </div>
+
+          <div id="plannerSummary" class="macro-summary-4 tabular"></div>
+          <div id="plannerMeals" style="display:flex;flex-direction:column;gap:9px;"></div>
+
+          <button id="importPlanBtn" type="button" class="btn-primary">
+            <span>📥</span>
+            <span>一鍵帶入今日結算</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ TAB 3：📈 週期藍圖 ============ -->
+      <section id="tab-plan" class="tab-pane hidden">
+
+        <!-- 一週碳水循環排程表 -->
+        <div class="card">
+          <div>
+            <h2 class="card-title">📅 一週碳水循環藍圖</h2>
+            <p class="card-subtitle">點擊碳日膠囊可循環切換低／中／高碳，右側可自由編輯課表</p>
+          </div>
+          <div id="weeklyList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div id="weeklySummary" class="alert-box tabular" style="display:flex;justify-content:space-between;align-items:center;font-weight:600;"></div>
+        </div>
+
+        <!-- 原生 SVG 本週碳水波浪長條圖 -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🌊 本週碳水波浪圖（克/日）</h2>
+            <span style="font-size:11px;color:var(--ink-secondary);">隨週藍圖即時連動</span>
+          </div>
+          <div id="carbWaveChart" class="chart-box"></div>
+        </div>
+
+        <!-- 體重趨勢追蹤與階段里程碑 -->
+        <div class="card">
+          <div>
+            <h2 class="card-title">⚖️ 體重趨勢與階段里程碑</h2>
+            <p id="weightGapLabel" class="card-subtitle tabular"></p>
+          </div>
+
+          <form id="weightForm" style="display:flex;gap:8px;align-items:center;">
+            <input id="weightInput" type="number" step="0.1" min="30" max="180" inputmode="decimal"
+              required placeholder="輸入今日晨起體重 (kg)" style="flex:1;" />
+            <button type="submit" class="btn-primary" style="width:auto;padding:11px 16px;flex-shrink:0;">記錄</button>
+          </form>
+
+          <div id="weightTrendChart" class="chart-box"></div>
+          <div id="weightTags" class="weight-tags"></div>
+
+          <div class="milestone-box">
+            <div class="card-header">
+              <span style="font-size:12.5px;font-weight:700;">🏁 階段檢核點標記</span>
+              <button id="toggleMilestoneFormBtn" type="button" class="btn-pill-sage">＋ 新增檢核點</button>
+            </div>
+            <form id="milestoneForm" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="form-grid-2">
+                <input id="msDateInput" type="text" required placeholder="日期（例：12/12）" />
+                <input id="msWeightInput" type="number" step="0.1" inputmode="decimal" placeholder="目標體重 (kg)" />
+              </div>
+              <div style="display:flex;gap:8px;">
+                <input id="msLabelInput" type="text" required placeholder="檢核點名稱（例：期中檢核）" style="flex:1;" />
+                <button type="submit" class="btn-primary" style="width:auto;padding:10px 16px;">新增</button>
+              </div>
+            </form>
+            <div id="milestonesList" style="display:flex;flex-direction:column;gap:7px;"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= 底部毛玻璃 3 分頁導覽列 ================= -->
+    <nav class="ios-tab-bar" aria-label="底部功能導覽">
+      <div class="ios-tab-inner">
+        <button type="button" data-tab="today" class="ios-tab-btn active">
+          <span class="ios-tab-icon">📊</span>
+          <span class="ios-tab-label">今日結算</span>
+        </button>
+        <button type="button" data-tab="rules" class="ios-tab-btn">
+          <span class="ios-tab-icon">🧭</span>
+          <span class="ios-tab-label">鐵則與配餐</span>
+        </button>
+        <button type="button" data-tab="plan" class="ios-tab-btn">
+          <span class="ios-tab-icon">📈</span>
+          <span class="ios-tab-label">週期藍圖</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ================= Modal 1：新增自訂食物（內建台灣食物自動搜尋 + Gemini AI 估算） ================= -->
+  <div id="customFoodModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cfModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="cfModalTitle" class="modal-title">🍽️ 新增自訂食物</h3>
+        <button id="closeCustomFoodModalBtn" type="button" class="modal-close">✕</button>
+      </div>
+
+      <form id="customFoodForm" style="display:flex;flex-direction:column;gap:12px;">
+        <!-- 食物名稱輸入 + AI 估算按鈕 -->
+        <div>
+          <label class="field-label" for="cfName">食物名稱（輸入即時搜尋台灣食物庫，或點右側 AI 估算）</label>
+          <div class="food-input-row">
+            <input id="cfName" type="text" autocomplete="off" required placeholder="例：所長茶葉蛋、白飯 170g、自助餐..." style="flex:1;" />
+            <button id="aiEstimateBtn" type="button" class="ai-estimate-btn">
+              <span id="aiBtnIcon">✨</span>
+              <span id="aiBtnLabel">AI 估算</span>
+            </button>
+          </div>
+
+          <!-- 空白時的快捷搜尋提示 -->
+          <div id="searchQuickHints" class="hint-chips">
+            <span>試試輸入：</span>
+            <button type="button" class="hint-chip" data-hint="茶葉蛋">茶葉蛋</button>
+            <button type="button" class="hint-chip" data-hint="豆漿">豆漿</button>
+            <button type="button" class="hint-chip" data-hint="地瓜">地瓜</button>
+            <button type="button" class="hint-chip" data-hint="白飯">白飯</button>
+            <button type="button" class="hint-chip" data-hint="Subway">Subway</button>
+            <button type="button" class="hint-chip" data-hint="雞胸">雞胸</button>
+          </div>
+
+          <!-- 即時自動搜尋建議清單 -->
+          <div id="searchDropdown" class="search-dropdown hidden"></div>
+        </div>
+
+        <!-- 來源／AI 狀態／未設定 API Key 提示區 -->
+        <div id="cfSourceBanner" class="source-banner hidden"></div>
+
+        <!-- 份量倍率快捷列（套用搜尋庫或 AI 估算後自動啟動） -->
+        <div id="portionBar" class="portion-bar hidden">
+          <span class="portion-label">⚖️ 份量倍率</span>
+          <div class="portion-btns">
+            <button type="button" class="portion-btn" data-mult="0.5">0.5x</button>
+            <button type="button" class="portion-btn" data-mult="0.75">0.75x</button>
+            <button type="button" class="portion-btn active" data-mult="1">1x</button>
+            <button type="button" class="portion-btn" data-mult="1.5">1.5x</button>
+            <button type="button" class="portion-btn" data-mult="2">2x</button>
+          </div>
+        </div>
+
+        <!-- 四大營養素欄位 -->
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="cfKcal">熱量 (kcal)</label>
+            <input id="cfKcal" type="number" step="1" min="0" inputmode="decimal" required placeholder="自動帶入或手填" />
+          </div>
+          <div>
+            <label class="field-label" for="cfP">蛋白質 (g)</label>
+            <input id="cfP" type="number" step="0.1" min="0" inputmode="decimal" required placeholder="g" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="cfC">碳水化合物 (g)</label>
+            <input id="cfC" type="number" step="0.1" min="0" inputmode="decimal" required placeholder="g" />
+          </div>
+          <div>
+            <label class="field-label" for="cfF">脂肪 (g)</label>
+            <input id="cfF" type="number" step="0.1" min="0" inputmode="decimal" required placeholder="g" />
+          </div>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-secondary);">
+          <input id="cfSaveToLib" type="checkbox" checked />
+          <span>儲存至「我的常用」清單，下次一鍵加入</span>
+        </label>
+
+        <button type="submit" class="btn-primary">儲存並記錄到今日</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= Modal 2：設定、Gemini AI 金鑰與備份 ================= -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle" class="modal-title">⚙️ 設定與備份</h3>
+        <button id="closeSettingsBtn" type="button" class="modal-close">✕</button>
+      </div>
+
+      <!-- 區塊 1：身體數值與蕭捷健紅線目標 -->
+      <form id="settingsForm" style="display:flex;flex-direction:column;gap:11px;">
+        <div style="font-size:13.5px;font-weight:700;color:var(--ink);">1. 目標與身體數值</div>
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="setWeight">目前體重 (kg)</label>
+            <input id="setWeight" type="number" step="0.1" min="30" max="180" inputmode="decimal" required />
+          </div>
+          <div>
+            <label class="field-label" for="setTargetWeight">目標體重 (kg)</label>
+            <input id="setTargetWeight" type="number" step="0.1" min="30" max="180" inputmode="decimal" required />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="setHeight">身高 (cm)</label>
+            <input id="setHeight" type="number" step="0.5" min="120" max="220" inputmode="decimal" required />
+          </div>
+          <div>
+            <label class="field-label" for="setTargetDate">目標日期</label>
+            <input id="setTargetDate" type="date" required />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="setTargetName">階段名稱</label>
+            <input id="setTargetName" type="text" required placeholder="1/10 階段目標" />
+          </div>
+          <div>
+            <label class="field-label" for="setWater">每日飲水目標 (ml)</label>
+            <input id="setWater" type="number" step="50" min="1200" max="4500" inputmode="numeric" required />
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;">
+          <span style="font-size:12.5px;font-weight:700;color:var(--ink);">三日紅線目標（可手動微調）</span>
+          <button id="recalcFormulaBtn" type="button" class="btn-pill-sage">🔄 套用蕭捷健公式重算紅線</button>
+        </div>
+
+        <!-- 低碳日微調 -->
+        <div style="background:var(--sage-light);border:1px solid var(--sage-border);border-radius:14px;padding:10px;">
+          <div style="font-size:12px;font-weight:700;color:#344F3B;margin-bottom:6px;">🟢 低碳日（燃脂）</div>
+          <div class="form-grid-4">
+            <div><label class="field-label" for="ovLowKcal">熱量</label><input id="ovLowKcal" type="number" inputmode="numeric" required /></div>
+            <div><label class="field-label" for="ovLowP">蛋白g</label><input id="ovLowP" type="number" inputmode="numeric" required /></div>
+            <div><label class="field-label" for="ovLowC">碳水g</label><input id="ovLowC" type="number" inputmode="numeric" required /></div>
+            <div><label class="field-label" for="ovLowF">脂肪g</label><input id="ovLowF" type="number" inputmode="numeric" required /></div>
+          </div>
+        </div>
+
+        <!-- 中碳日微調 -->
+        <div style="background:var(--mid-light);border:1px solid var(--mid-border);border-radius:14px;padding:10px;">
+          <div style="font-size:12px;font-weight:700;color:#845F1A;margin-bottom:6px;">🟡 中碳日（日常訓練）</div>
+          <div class="form-grid-4">
+            <div><label class="field-label" for="ovMidKcal">熱量</label><input id="ovMidKcal" type="number" inputmode="numeric" required /></div>
+            <div><label class="field-label" for="ovMidP">蛋白g</label><input id="ovMidP" type="number" inputmode="numeric" required /></div>
+            <div><label class="field-label" for="ovMidC">碳水g</label><input id="ovMidC" type="number" inputmode="numeric" required /></div>
+            <div><label class="field-label" for="ovMidF">脂肪g</label><input id="ovMidF" type="number" inputmode="numeric" required /></div>
+          </div>
+        </div>
+
+        <!-- 高碳日微調 -->
+        <div style="background:var(--amber-light);border:1px solid var(--amber-border);border-radius:14px;padding:10px;">
+          <div style="font-size:12px;font-weight:700;color:var(--amber-dark);margin-bottom:6px;">🟠 高碳日（補醣控油）</div>
+          <div class="form-grid-4">
+            <div><label class="field-label" for="ovHighKcal">熱量</label><input id="ovHighKcal" type="number" inputmode="numeric" required /></div>
+            <div><label class="field-label" for="ovHighP">蛋白g</label><input id="ovHighP" type="number" inputmode="numeric" required /></div>
+            <div><label class="field-label" for="ovHighC">碳水g</label><input id="ovHighC" type="number" inputmode="numeric" required /></div>
+            <div><label class="field-label" for="ovHighF">脂肪g</label><input id="ovHighF" type="number" inputmode="numeric" required /></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">💾 儲存目標與紅線設定</button>
+      </form>
+
+      <!-- 區塊 2：Gemini AI 自動估算設定 -->
+      <div id="geminiSettingsSection" class="section-divider">
+        <div>
+          <h4 style="margin:0;font-size:14px;font-weight:700;color:var(--ink);">2. ✨ Gemini AI 自動估算設定</h4>
+          <p class="card-subtitle">貼上免費 API Key 後，任何外食、自助餐組合都能一鍵估算熱量與三大營養素。</p>
+        </div>
+
+        <div>
+          <label class="field-label" for="setApiKey">Gemini API Key（僅存於本機 iPhone，不外流）</label>
+          <div class="key-input-wrap">
+            <input id="setApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="貼上 AIza 開頭的金鑰..." style="flex:1;" />
+            <button id="toggleApiKeyVisBtn" type="button" class="icon-square-btn" title="顯示或隱藏金鑰">👁️</button>
+            <button id="clearApiKeyBtn" type="button" class="icon-square-btn" style="color:var(--terra);">清除</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <div style="flex:1;">
+            <label class="field-label" for="setAiModel">估算模型</label>
+            <select id="setAiModel">
+              <option value="gemini-2.5-flash">gemini-2.5-flash（推薦・最新快速）</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash（穩定備援）</option>
+            </select>
+          </div>
+          <button id="testApiKeyBtn" type="button" class="btn-secondary" style="height:42px;flex-shrink:0;">🧪 測試連線</button>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button id="saveApiKeyBtn" type="button" class="btn-primary" style="padding:10px 14px;font-size:13.5px;">儲存 AI 金鑰設定</button>
+        </div>
+
+        <div id="apiTestFeedback" class="source-banner hidden"></div>
+
+        <div class="ios-guide-box" style="background:var(--bg-soft);border-color:var(--border);color:var(--ink-secondary);">
+          <strong style="color:var(--ink);">🔑 如何免費取得 Gemini API Key（3 步驟）</strong>
+          <ol>
+            <li>用瀏覽器打開 <strong>aistudio.google.com/apikey</strong> 並登入 Google 帳號。</li>
+            <li>點選 <strong>「Create API key」</strong> 建立免費金鑰並複製。</li>
+            <li>回到這裡貼上並按「儲存 AI 金鑰設定」即可啟用。金鑰僅儲存在這支手機的 <code>localStorage</code>，除官方 Google API 外絕不傳送至任何伺服器。</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- 區塊 3：資料備份與還原（自動排除 API Key 保護安全） -->
+      <div class="section-divider">
+        <div>
+          <h4 style="margin:0;font-size:14px;font-weight:700;color:var(--ink);">3. ☁️ 資料備份與還原（支援 Apple 備忘錄）</h4>
+          <p class="card-subtitle">備份會自動排除 Gemini API Key 以確保金鑰安全；還原時也會保留本機既有金鑰。</p>
+        </div>
+        <button id="copyBackupBtn" type="button" class="btn-secondary" style="width:100%;">
+          📋 複製備份資料 (JSON)
+        </button>
+        <div>
+          <label class="field-label" for="restoreJsonInput">📥 貼上備份資料還原</label>
+          <textarea id="restoreJsonInput" rows="3" placeholder="在此貼上先前存於備忘錄的 JSON 備份文字..."></textarea>
+        </div>
+        <button id="restoreBackupBtn" type="button" class="btn-secondary" style="width:100%;color:var(--sage-dark);border-color:var(--sage-border);background:var(--sage-light);">
+          📥 驗證並還原資料
+        </button>
+      </div>
+
+      <!-- iPhone 加主畫面說明 -->
+      <div class="ios-guide-box">
+        <strong>📱 加入 iPhone 主畫面（原生全螢幕 App）</strong>
+        <ol>
+          <li>用 <strong>Safari</strong> 開啟你的 GitHub Pages 網址。</li>
+          <li>點底部中央 <strong>分享按鈕（方框＋向上箭頭）</strong> → 選擇 <strong>「加入主畫面」</strong>。</li>
+          <li>點右上角「新增」即可在桌面以專屬燕麥綠葉圖示秒開使用。</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal 3：自訂確認視窗（無 alert/confirm） ================= -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="align-items:center;padding:18px;">
+    <div class="modal-sheet" style="border-radius:22px;max-width:350px;padding:20px;">
+      <h3 id="confirmTitle" class="modal-title">確認操作</h3>
+      <p id="confirmMessage" style="margin:0;font-size:13.5px;line-height:1.55;color:var(--ink-secondary);"></p>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button id="confirmCancelBtn" type="button" class="btn-secondary">取消</button>
+        <button id="confirmOkBtn" type="button" class="btn-primary" style="width:auto;padding:10px 18px;">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Toast 浮動提示 ================= -->
+  <div id="toastWrap" class="toast-wrap" aria-live="polite">
+    <div id="toastPill" class="toast-pill"></div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 蕭捷健碳水循環減脂決策儀表板 — 純原生零依賴 iOS PWA 核心程式
+     * 含：110+ 項台灣食物自動搜尋庫、份量倍率換算、Gemini AI 直接 REST 估算
+     * =========================================================================
+     */
+
+    const STORAGE_KEY = 'xiao_ios_pwa_carb_cycling_v2';
+
+    // =========================================================================
+    // 1. 內建台灣食物營養資料庫（112 項，嚴格依衛福部食藥署與台灣超商/外食標示）
+    //    台灣熟白飯標準：100g 熟重 = 183 kcal / P 3.1g / C 41g / F 0.3g
+    // =========================================================================
+    const TW_FOOD_DB = [
+      // --- 蛋豆奶 (20 項) ---
+      { id: 'tw001', cat: '蛋豆奶', quick: 'protein', name: '所長茶葉蛋 (1顆)', alias: '茶葉蛋 滷蛋 7-11 超商', kcal: 75, p: 7.0, c: 1.0, f: 5.0 },
+      { id: 'tw002', cat: '蛋豆奶', quick: 'protein', name: '7-11 / 全家茶葉蛋 (1顆)', alias: '超商茶葉蛋 小七 茶葉蛋 蛋', kcal: 75, p: 7.0, c: 1.0, f: 5.0 },
+      { id: 'tw003', cat: '蛋豆奶', quick: 'protein', name: '水煮蛋 (1顆)', alias: '白煮蛋 雞蛋 全蛋', kcal: 72, p: 6.3, c: 0.5, f: 4.8 },
+      { id: 'tw004', cat: '蛋豆奶', quick: 'protein', name: '純蛋白 (1顆份)', alias: '蛋白 去蛋黃 雞蛋白', kcal: 17, p: 3.6, c: 0.2, f: 0.0 },
+      { id: 'tw005', cat: '蛋豆奶', quick: 'protein', name: '溫泉蛋 / 溏心蛋 (1顆)', alias: '石安牧場 溏心蛋 溫泉蛋 超商蛋', kcal: 78, p: 6.5, c: 1.2, f: 5.0 },
+      { id: 'tw006', cat: '蛋豆奶', quick: 'protein', name: '統一陽光無加糖高纖豆漿 450ml', alias: '無糖豆漿 高纖豆漿 統一豆漿 小七 全家', kcal: 161, p: 15.3, c: 14.4, f: 6.8 },
+      { id: 'tw007', cat: '蛋豆奶', quick: 'protein', name: '統一陽光無加糖黑豆漿 450ml', alias: '黑豆漿 無糖黑豆漿 統一', kcal: 193, p: 18.0, c: 11.7, f: 8.1 },
+      { id: 'tw008', cat: '蛋豆奶', quick: 'protein', name: '義美無加糖厚濃豆奶 400ml', alias: '義美豆漿 厚濃豆漿 無糖豆奶', kcal: 196, p: 20.4, c: 9.2, f: 8.8 },
+      { id: 'tw009', cat: '蛋豆奶', quick: 'protein', name: '光泉無加糖鮮豆漿 400ml', alias: '光泉豆漿 無糖豆漿', kcal: 156, p: 14.8, c: 8.4, f: 7.2 },
+      { id: 'tw010', cat: '蛋豆奶', quick: 'protein', name: '無糖希臘式優格 (100g)', alias: '希臘優格 優格 乳製品', kcal: 82, p: 8.0, c: 5.5, f: 3.0 },
+      { id: 'tw011', cat: '蛋豆奶', quick: 'protein', name: '光泉無加糖優酪乳 (200ml)', alias: '無糖優酪乳 優酪乳', kcal: 96, p: 6.2, c: 10.6, f: 3.2 },
+      { id: 'tw012', cat: '蛋豆奶', quick: 'convenience', name: '全脂鮮奶 (240ml)', alias: '牛奶 鮮乳 瑞穗 林鳳營', kcal: 152, p: 7.6, c: 11.5, f: 8.4 },
+      { id: 'tw013', cat: '蛋豆奶', quick: 'convenience', name: '低脂鮮奶 (240ml)', alias: '低脂牛奶 低脂鮮乳', kcal: 108, p: 7.8, c: 11.8, f: 3.2 },
+      { id: 'tw014', cat: '蛋豆奶', quick: 'convenience', name: '中冰 / 熱拿鐵 (無糖)', alias: '咖啡 拿鐵 city cafe lets cafe 星巴克', kcal: 145, p: 7.5, c: 11.0, f: 7.8 },
+      { id: 'tw015', cat: '蛋豆奶', quick: 'convenience', name: '中美式咖啡 (無糖)', alias: '黑咖啡 美式 city cafe', kcal: 10, p: 0.3, c: 1.5, f: 0.0 },
+      { id: 'tw016', cat: '蛋豆奶', quick: 'convenience', name: '燕麥奶拿鐵 (無糖/中杯)', alias: '燕麥拿鐵 植物奶咖啡', kcal: 155, p: 3.0, c: 22.0, f: 6.0 },
+      { id: 'tw017', cat: '蛋豆奶', quick: 'protein', name: '板豆腐半盒 (150g)', alias: '傳統豆腐 豆腐 植物蛋白', kcal: 132, p: 12.8, c: 3.8, f: 7.4 },
+      { id: 'tw018', cat: '蛋豆奶', quick: 'protein', name: '嫩豆腐半盒 (150g)', alias: '中華豆腐 盒裝豆腐', kcal: 80, p: 7.5, c: 3.5, f: 4.0 },
+      { id: 'tw019', cat: '蛋豆奶', quick: 'protein', name: '滷豆干 (2片/約80g)', alias: '五香豆干 豆乾 小菜', kcal: 135, p: 13.5, c: 4.0, f: 7.2 },
+      { id: 'tw020', cat: '蛋豆奶', quick: 'protein', name: '毛豆仁 (100g)', alias: '毛豆 鹽味毛豆 植物蛋白', kcal: 125, p: 12.2, c: 9.8, f: 4.5 },
+
+      // --- 肉類海鮮蛋白 (19 項) ---
+      { id: 'tw021', cat: '肉類海鮮', quick: 'protein', name: '即食舒肥雞胸肉 (原味 100g)', alias: '雞胸肉 舒肥雞 卜蜂 大成 超商雞胸', kcal: 115, p: 23.0, c: 1.0, f: 2.0 },
+      { id: 'tw022', cat: '肉類海鮮', quick: 'protein', name: '即食舒肥雞胸肉 (大份 150g)', alias: '雞胸肉 舒肥雞 大包裝', kcal: 173, p: 34.5, c: 1.5, f: 3.0 },
+      { id: 'tw023', cat: '肉類海鮮', quick: 'protein', name: '7-11 21Plus香草烤雞胸 (1份)', alias: '21世紀烤雞胸 香草雞胸 小七雞胸', kcal: 142, p: 26.0, c: 3.0, f: 3.0 },
+      { id: 'tw024', cat: '肉類海鮮', quick: 'protein', name: '去皮滷雞腿 (1隻)', alias: '滷雞腿 便當雞腿 去皮', kcal: 220, p: 28.0, c: 3.0, f: 10.0 },
+      { id: 'tw025', cat: '肉類海鮮', quick: 'protein', name: '含皮烤雞腿 (1隻)', alias: '烤雞腿 帶皮雞腿', kcal: 340, p: 27.0, c: 5.0, f: 23.0 },
+      { id: 'tw026', cat: '肉類海鮮', quick: 'protein', name: '鹽水雞胸肉 (去皮 1份/120g)', alias: '鹹水雞 鹽水雞 雞胸', kcal: 155, p: 28.0, c: 1.5, f: 3.8 },
+      { id: 'tw027', cat: '肉類海鮮', quick: 'protein', name: '香煎鮭魚菲力 (100g)', alias: '鮭魚 魚肉 魚油 好油', kcal: 208, p: 20.0, c: 0.0, f: 13.0 },
+      { id: 'tw028', cat: '肉類海鮮', quick: 'protein', name: '烤鯖魚 (半片 100g)', alias: '鯖魚 烤魚 便當魚', kcal: 245, p: 21.0, c: 0.0, f: 17.0 },
+      { id: 'tw029', cat: '肉類海鮮', quick: 'protein', name: '乾煎虱目魚肚 (1片 150g)', alias: '虱目魚 無刺魚肚 煎魚', kcal: 310, p: 28.0, c: 0.0, f: 21.0 },
+      { id: 'tw030', cat: '肉類海鮮', quick: 'protein', name: '鯛魚片 (100g)', alias: '台灣鯛 吳郭魚 低脂魚 清蒸魚', kcal: 105, p: 21.0, c: 0.0, f: 2.0 },
+      { id: 'tw031', cat: '肉類海鮮', quick: 'protein', name: '水煮白蝦 (去殼 100g)', alias: '蝦仁 蝦子 海鮮 低脂', kcal: 99, p: 21.0, c: 0.5, f: 1.0 },
+      { id: 'tw032', cat: '肉類海鮮', quick: 'protein', name: '川燙花枝 / 透抽 (100g)', alias: '中卷 小卷 魷魚 海鮮', kcal: 85, p: 16.0, c: 2.0, f: 1.0 },
+      { id: 'tw033', cat: '肉類海鮮', quick: 'protein', name: '瘦豬里肌 (100g)', alias: '豬肉 里肌肉 蒜泥白肉瘦肉', kcal: 145, p: 22.0, c: 0.0, f: 6.0 },
+      { id: 'tw034', cat: '肉類海鮮', quick: 'protein', name: '滷排骨 (1片/約110g)', alias: '排骨 便當滷排', kcal: 240, p: 21.0, c: 5.0, f: 15.0 },
+      { id: 'tw035', cat: '肉類海鮮', quick: 'convenience', name: '炸排骨 (1片/約120g)', alias: '排骨飯 炸豬排 便當', kcal: 380, p: 22.0, c: 16.0, f: 25.0 },
+      { id: 'tw036', cat: '肉類海鮮', quick: 'protein', name: '滷牛腱 (100g)', alias: '牛肉 牛腱切盤 滷味', kcal: 140, p: 24.0, c: 0.0, f: 4.5 },
+      { id: 'tw037', cat: '肉類海鮮', quick: 'protein', name: '板腱牛排 (150g)', alias: '牛排 嫩肩牛排 牛肉', kcal: 215, p: 32.0, c: 0.0, f: 9.0 },
+      { id: 'tw038', cat: '肉類海鮮', quick: 'protein', name: '水煮鮪魚罐頭 (半罐 60g)', alias: '鮪魚 罐頭 低脂魚', kcal: 68, p: 15.0, c: 0.5, f: 0.6 },
+      { id: 'tw039', cat: '肉類海鮮', quick: 'protein', name: '乳清蛋白粉 (1份 30g)', alias: '乳清 高蛋白 body goals 戰神 myprotein on', kcal: 120, p: 24.0, c: 3.0, f: 1.5 },
+
+      // --- 台灣標準澱粉 (21 項) ---
+      { id: 'tw040', cat: '台灣澱粉', quick: 'carb', name: '台灣白飯 (熟重 100g/半碗)', alias: '白飯 米飯 半碗飯', kcal: 183, p: 3.1, c: 41.0, f: 0.3 },
+      { id: 'tw041', cat: '台灣澱粉', quick: 'carb', name: '台灣白飯 (熟重 150g)', alias: '白飯 米飯 八分碗', kcal: 275, p: 4.7, c: 61.5, f: 0.5 },
+      { id: 'tw042', cat: '台灣澱粉', quick: 'carb', name: '台灣白飯 (熟重 170g/1碗)', alias: '白飯 一碗飯 標準碗 米飯', kcal: 311, p: 5.3, c: 69.7, f: 0.5 },
+      { id: 'tw043', cat: '台灣澱粉', quick: 'carb', name: '台灣白飯 (熟重 200g/大碗)', alias: '白飯 便當飯 大碗飯', kcal: 366, p: 6.2, c: 82.0, f: 0.6 },
+      { id: 'tw044', cat: '台灣澱粉', quick: 'carb', name: '糙米飯 (熟重 150g)', alias: '糙米 粗糧 飯', kcal: 245, p: 5.0, c: 51.0, f: 1.5 },
+      { id: 'tw045', cat: '台灣澱粉', quick: 'carb', name: '紫米五穀飯 (熟重 150g)', alias: '紫米飯 五穀飯 黑米 抗性澱粉', kcal: 250, p: 5.5, c: 52.0, f: 1.5 },
+      { id: 'tw046', cat: '台灣澱粉', quick: 'carb', name: '全家 / 7-11 烤地瓜 (小 120g)', alias: '烤地瓜 夯番薯 冰烤地瓜 番薯', kcal: 150, p: 2.0, c: 35.0, f: 0.3 },
+      { id: 'tw047', cat: '台灣澱粉', quick: 'carb', name: '全家 / 7-11 烤地瓜 (中 170g)', alias: '烤地瓜 夯番薯 冰烤地瓜 地瓜', kcal: 212, p: 2.7, c: 50.0, f: 0.5 },
+      { id: 'tw048', cat: '台灣澱粉', quick: 'carb', name: '全家 / 7-11 烤地瓜 (大 220g)', alias: '烤地瓜 大地瓜 夯番薯', kcal: 275, p: 3.5, c: 64.0, f: 0.6 },
+      { id: 'tw049', cat: '台灣澱粉', quick: 'carb', name: '蒸南瓜 (150g)', alias: '栗子南瓜 南瓜 根莖澱粉', kcal: 110, p: 2.4, c: 25.5, f: 0.3 },
+      { id: 'tw050', cat: '台灣澱粉', quick: 'carb', name: '水煮玉米 (1根/可食150g)', alias: '甜玉米 黃玉米 玉米', kcal: 160, p: 4.8, c: 33.0, f: 1.5 },
+      { id: 'tw051', cat: '台灣澱粉', quick: 'carb', name: '蒸馬鈴薯 (150g)', alias: '馬鈴薯 洋芋 澱粉', kcal: 118, p: 3.0, c: 26.5, f: 0.2 },
+      { id: 'tw052', cat: '台灣澱粉', quick: 'carb', name: '大燕麥片 (乾重 40g)', alias: '桂格燕麥 燕麥 麥片', kcal: 152, p: 5.4, c: 26.8, f: 2.8 },
+      { id: 'tw053', cat: '台灣澱粉', quick: 'carb', name: '冬粉 (乾 1把/40g)', alias: '粉絲 綠豆冬粉 抗性澱粉', kcal: 140, p: 0.2, c: 34.5, f: 0.0 },
+      { id: 'tw054', cat: '台灣澱粉', quick: 'carb', name: '蕎麥麵 (熟 180g)', alias: '涼麵 蕎麥 冷麵', kcal: 220, p: 8.5, c: 44.0, f: 1.2 },
+      { id: 'tw055', cat: '台灣澱粉', quick: 'carb', name: '烏龍麵 (熟 200g)', alias: '讚岐烏龍麵 麵條', kcal: 245, p: 6.2, c: 52.0, f: 0.8 },
+      { id: 'tw056', cat: '台灣澱粉', quick: 'carb', name: '義大利麵 (熟 180g)', alias: '義麵 直麵 通心粉', kcal: 270, p: 9.5, c: 54.0, f: 1.5 },
+      { id: 'tw057', cat: '台灣澱粉', quick: 'carb', name: '全麥吐司 (1片/約45g)', alias: '吐司 麵包 全麥麵包', kcal: 120, p: 4.5, c: 22.0, f: 1.8 },
+      { id: 'tw058', cat: '台灣澱粉', quick: 'carb', name: '酸種麵包 / 法國長棍 (50g)', alias: '歐包 法棍 巧巴達 酸種 麵包', kcal: 135, p: 4.5, c: 27.5, f: 0.6 },
+      { id: 'tw059', cat: '台灣澱粉', quick: 'carb', name: '原味貝果 (1顆/約95g)', alias: '貝果 好丘 麵包', kcal: 265, p: 9.5, c: 52.0, f: 1.8 },
+      { id: 'tw060', cat: '台灣澱粉', quick: 'carb', name: '白饅頭 (1顆/約100g)', alias: '饅頭 山東饅頭 早餐', kcal: 255, p: 8.0, c: 52.0, f: 1.5 },
+
+      // --- 超商＆連鎖外食 (20 項) ---
+      { id: 'tw061', cat: '超商外食', quick: 'convenience', name: 'Subway 6吋嫩烤雞胸 (無起司無美乃滋)', alias: 'subway 潛艇堡 嫩切雞肉 烤雞胸', kcal: 280, p: 23.0, c: 40.0, f: 3.0 },
+      { id: 'tw062', cat: '超商外食', quick: 'convenience', name: 'Subway 6吋火雞胸 (無起司無美乃滋)', alias: 'subway 火雞胸肉 潛艇堡', kcal: 270, p: 19.0, c: 41.0, f: 3.0 },
+      { id: 'tw063', cat: '超商外食', quick: 'convenience', name: 'Subway 6吋百味俱樂部 (無醬)', alias: 'subway 百味俱樂部 潛艇堡', kcal: 310, p: 24.0, c: 41.0, f: 5.0 },
+      { id: 'tw064', cat: '超商外食', quick: 'convenience', name: 'Subway 嫩烤雞胸沙拉 (無醬)', alias: 'subway 沙拉 低碳', kcal: 135, p: 20.0, c: 8.0, f: 2.5 },
+      { id: 'tw065', cat: '超商外食', quick: 'convenience', name: '7-11 鮭魚御飯糰 (1顆)', alias: '御飯糰 飯糰 小七 鮭魚', kcal: 210, p: 5.8, c: 38.0, f: 3.8 },
+      { id: 'tw066', cat: '超商外食', quick: 'convenience', name: '7-11 鮪魚御飯糰 (1顆)', alias: '御飯糰 飯糰 小七 鮪魚', kcal: 235, p: 6.2, c: 36.5, f: 7.0 },
+      { id: 'tw067', cat: '超商外食', quick: 'convenience', name: '7-11 肉鬆御飯糰 (1顆)', alias: '御飯糰 飯糰 小七 肉鬆', kcal: 240, p: 6.0, c: 39.0, f: 6.5 },
+      { id: 'tw068', cat: '超商外食', quick: 'convenience', name: '7-11 烤雞腿時蔬餐盒', alias: '小七便當 7-11餐盒 健康餐盒', kcal: 465, p: 31.0, c: 58.0, f: 11.5 },
+      { id: 'tw069', cat: '超商外食', quick: 'convenience', name: '7-11 21Plus烤雞沙拉 (不含醬)', alias: '小七沙拉 雞肉沙拉 21世紀', kcal: 165, p: 21.0, c: 12.0, f: 3.5 },
+      { id: 'tw070', cat: '超商外食', quick: 'convenience', name: '全家 炙燒嫩雞胸餐盒', alias: '全家餐盒 健身G肉餐盒 雞胸便當', kcal: 455, p: 32.0, c: 60.0, f: 9.5 },
+      { id: 'tw071', cat: '超商外食', quick: 'convenience', name: '全家 烤多蛋白餐盒', alias: '全家便當 蛋白餐盒 健身餐', kcal: 480, p: 36.0, c: 54.0, f: 12.5 },
+      { id: 'tw072', cat: '超商外食', quick: 'convenience', name: '全家 鮪魚飯糰 (1顆)', alias: '全家飯糰 三角飯糰 鮪魚', kcal: 232, p: 6.0, c: 37.0, f: 6.6 },
+      { id: 'tw073', cat: '超商外食', quick: 'convenience', name: '健康餐盒 (舒肥雞胸/半飯)', alias: '水煮餐盒 健身便當 減脂便當 雞胸', kcal: 430, p: 34.0, c: 46.0, f: 10.5 },
+      { id: 'tw074', cat: '超商外食', quick: 'convenience', name: '健康餐盒 (舒肥雞胸/正常飯)', alias: '水煮餐盒 健身便當 雞胸便當', kcal: 540, p: 36.0, c: 72.0, f: 11.0 },
+      { id: 'tw075', cat: '超商外食', quick: 'convenience', name: '健康餐盒 (鮭魚/半飯)', alias: '水煮餐盒 健身便當 鮭魚便當', kcal: 515, p: 30.0, c: 46.0, f: 22.0 },
+      { id: 'tw076', cat: '超商外食', quick: 'convenience', name: '摩斯 摘鮮綠烤雞堡 (生菜包)', alias: '摩斯漢堡 mos 摘鮮綠 低碳漢堡', kcal: 245, p: 17.0, c: 14.0, f: 13.5 },
+      { id: 'tw077', cat: '超商外食', quick: 'convenience', name: '麥當勞 嫩煎雞腿堡 (去醬)', alias: '麥當勞 漢堡 嫩煎雞腿', kcal: 335, p: 27.0, c: 35.0, f: 9.5 },
+      { id: 'tw078', cat: '超商外食', quick: 'convenience', name: '麥當勞 麥克雞塊 (6塊)', alias: '麥當勞 雞塊 炸物', kcal: 270, p: 15.0, c: 16.0, f: 16.0 },
+      { id: 'tw079', cat: '超商外食', quick: 'convenience', name: '八方雲集 招牌鍋貼 (1顆)', alias: '鍋貼 八方 煎餃', kcal: 65, p: 2.6, c: 6.4, f: 3.2 },
+      { id: 'tw080', cat: '超商外食', quick: 'convenience', name: '八方雲集 招牌水餃 (1顆)', alias: '水餃 八方 餃子', kcal: 54, p: 2.5, c: 6.5, f: 2.0 },
+
+      // --- 台灣早餐店與小吃 (14 項) ---
+      { id: 'tw081', cat: '早餐小吃', quick: 'convenience', name: '原味蛋餅 (1份)', alias: '蛋餅 早餐店 傳統早餐', kcal: 265, p: 9.5, c: 31.0, f: 11.5 },
+      { id: 'tw082', cat: '早餐小吃', quick: 'convenience', name: '鮪魚蛋餅 (1份)', alias: '蛋餅 早餐店 鮪魚', kcal: 345, p: 15.5, c: 31.5, f: 17.5 },
+      { id: 'tw083', cat: '早餐小吃', quick: 'convenience', name: '起司蛋餅 (1份)', alias: '蛋餅 早餐店 起司', kcal: 335, p: 13.5, c: 32.0, f: 17.0 },
+      { id: 'tw084', cat: '早餐小吃', quick: 'convenience', name: '里肌豬排蛋吐司 (去美乃滋)', alias: '豬排蛋吐司 肉蛋吐司 早餐', kcal: 355, p: 22.0, c: 38.0, f: 12.5 },
+      { id: 'tw085', cat: '早餐小吃', quick: 'convenience', name: '蔬菜蛋吐司 (去美乃滋)', alias: '蔬果吐司 蛋吐司 早餐', kcal: 270, p: 12.0, c: 38.0, f: 7.5 },
+      { id: 'tw086', cat: '早餐小吃', quick: 'convenience', name: '蘿蔔糕 (2片)', alias: '菜頭粿 早餐店 港式蘿蔔糕', kcal: 260, p: 4.5, c: 38.0, f: 9.5 },
+      { id: 'tw087', cat: '早餐小吃', quick: 'convenience', name: '陽春湯麵 (1碗)', alias: '陽春麵 湯麵 麵攤', kcal: 360, p: 11.0, c: 62.0, f: 7.0 },
+      { id: 'tw088', cat: '早餐小吃', quick: 'convenience', name: '乾意麵 (小碗)', alias: '意麵 乾麵 麵攤 小吃', kcal: 425, p: 12.0, c: 60.0, f: 15.0 },
+      { id: 'tw089', cat: '早餐小吃', quick: 'convenience', name: '清燉牛肉麵 (1碗)', alias: '牛肉麵 清燉 麵食', kcal: 540, p: 32.0, c: 68.0, f: 14.0 },
+      { id: 'tw090', cat: '早餐小吃', quick: 'convenience', name: '紅燒牛肉麵 (1碗)', alias: '牛肉麵 紅燒 麵食', kcal: 680, p: 33.0, c: 72.0, f: 28.0 },
+      { id: 'tw091', cat: '早餐小吃', quick: 'convenience', name: '滷肉飯 (小碗)', alias: '魯肉飯 肉燥飯 小吃', kcal: 430, p: 11.0, c: 56.0, f: 18.0 },
+      { id: 'tw092', cat: '早餐小吃', quick: 'convenience', name: '雞肉飯 (小碗)', alias: '火雞肉飯 嘉義雞肉飯 小吃', kcal: 375, p: 17.0, c: 54.0, f: 10.0 },
+      { id: 'tw093', cat: '早餐小吃', quick: 'convenience', name: '貢丸湯 (2顆)', alias: '湯 貢丸 小吃', kcal: 155, p: 7.5, c: 4.5, f: 11.5 },
+      { id: 'tw094', cat: '早餐小吃', quick: 'convenience', name: '蛤蜊湯 (1碗)', alias: '蛤仔湯 清湯 薑絲蛤蜊湯', kcal: 65, p: 9.0, c: 3.0, f: 1.5 },
+
+      // --- 蔬菜、好油、水果與運動補給 (20 項) ---
+      { id: 'tw095', cat: '蔬菜好油水果', quick: 'convenience', name: '燙青菜 (不淋油 / 肉燥)', alias: '青菜 地瓜葉 高麗菜 空心菜 蔬菜', kcal: 35, p: 2.2, c: 5.5, f: 0.5 },
+      { id: 'tw096', cat: '蔬菜好油水果', quick: 'convenience', name: '燙青菜 (淋油蔥 / 肉燥)', alias: '燙青菜 麵攤青菜 蔬菜', kcal: 115, p: 3.0, c: 6.5, f: 8.5 },
+      { id: 'tw097', cat: '蔬菜好油水果', quick: 'convenience', name: '炒青菜 (便當 1 格)', alias: '便當菜 自助餐青菜 炒菜', kcal: 85, p: 2.2, c: 6.0, f: 6.0 },
+      { id: 'tw098', cat: '蔬菜好油水果', quick: 'convenience', name: '水煮花椰菜 (100g)', alias: '青花菜 綠花椰 蔬菜', kcal: 34, p: 2.8, c: 6.6, f: 0.4 },
+      { id: 'tw099', cat: '蔬菜好油水果', quick: 'convenience', name: '生菜沙拉 (無醬 1 盒)', alias: '沙拉 凱撒 生菜 7-11 全家', kcal: 45, p: 2.0, c: 8.5, f: 0.5 },
+      { id: 'tw100', cat: '蔬菜好油水果', quick: 'convenience', name: '和風醬 (1包/約25g)', alias: '沙拉醬 和風柚子醬', kcal: 35, p: 0.5, c: 5.5, f: 1.2 },
+      { id: 'tw101', cat: '蔬菜好油水果', quick: 'convenience', name: '胡麻醬 (1包/約25g)', alias: '沙拉醬 焙煎胡麻醬', kcal: 105, p: 1.2, c: 4.5, f: 9.2 },
+      { id: 'tw102', cat: '蔬菜好油水果', quick: 'protein', name: '酪梨 (半顆 70g)', alias: '牛油果 好油 油脂', kcal: 112, p: 1.4, c: 6.0, f: 10.3 },
+      { id: 'tw103', cat: '蔬菜好油水果', quick: 'protein', name: '無調味綜合堅果 (20g)', alias: '堅果 杏仁 核桃 腰果 好油', kcal: 122, p: 3.8, c: 4.2, f: 10.6 },
+      { id: 'tw104', cat: '蔬菜好油水果', quick: 'protein', name: '特級初榨橄欖油 (1茶匙/5g)', alias: '橄欖油 苦茶油 好油', kcal: 45, p: 0.0, c: 0.0, f: 5.0 },
+      { id: 'tw105', cat: '蔬菜好油水果', quick: 'carb', name: '香蕉 (中 1 根/可食100g)', alias: '香蕉 水果 跑前補醣', kcal: 95, p: 1.3, c: 24.0, f: 0.3 },
+      { id: 'tw106', cat: '蔬菜好油水果', quick: 'carb', name: '蘋果 (中 1 顆/150g)', alias: '蘋果 水果', kcal: 78, p: 0.4, c: 20.5, f: 0.3 },
+      { id: 'tw107', cat: '蔬菜好油水果', quick: 'carb', name: '芭樂 (半顆 150g)', alias: '珍珠芭樂 番石榴 水果 低GI', kcal: 57, p: 1.5, c: 13.5, f: 0.3 },
+      { id: 'tw108', cat: '蔬菜好油水果', quick: 'carb', name: '奇異果 (1 顆/85g)', alias: '黃金奇異果 綠奇異果 水果', kcal: 52, p: 1.0, c: 12.5, f: 0.4 },
+      { id: 'tw109', cat: '蔬菜好油水果', quick: 'carb', name: '藍莓 (100g)', alias: '莓果 水果 低GI', kcal: 57, p: 0.7, c: 14.5, f: 0.3 },
+      { id: 'tw110', cat: '蔬菜好油水果', quick: 'carb', name: '小番茄 (10 顆/約100g)', alias: '聖女番茄 玉女番茄 水果', kcal: 33, p: 1.0, c: 7.4, f: 0.2 },
+      { id: 'tw111', cat: '運動補給', quick: 'carb', name: '能量膠 Gel 100 (1包)', alias: 'maurten 能量膠 跑膠 補給', kcal: 100, p: 0.0, c: 25.0, f: 0.0 },
+      { id: 'tw112', cat: '運動補給', quick: 'carb', name: '能量膠 Gel 160 (1包)', alias: 'maurten 能量膠 跑膠 長跑補給', kcal: 160, p: 0.0, c: 40.0, f: 0.0 },
+      { id: 'tw113', cat: '運動補給', quick: 'protein', name: '胺基酸補給包 (1包)', alias: 'amino vital pro gold bcaa 恢復', kcal: 17, p: 4.0, c: 0.3, f: 0.0 },
+      { id: 'tw114', cat: '運動補給', quick: 'carb', name: '運動飲料 (500ml)', alias: '寶礦力 舒跑 fin 電解質', kcal: 130, p: 0.0, c: 32.0, f: 0.0 }
+    ];
+
+    // 首頁「快速記錄區」預設顯示的精選高頻項目 ID
+    const FEATURED_QUICK_IDS = [
+      'tw006', 'tw001', 'tw021', 'tw047', 'tw061', 'tw040', 'tw042', 'tw039',
+      'tw027', 'tw024', 'tw095', 'tw105', 'tw073', 'tw111'
+    ];
+
+    // 蕭捷健 5 條每日決策鐵則
+    const DAILY_RULES = [
+      {
+        id: 'r1',
+        title: '1. 嚴守進食順序與餐前飲水',
+        desc: '餐前先喝 300ml 溫水 → 先吃魚肉蛋豆 → 再吃高纖蔬菜 → 最後吃抗性澱粉／碳水，穩血糖不囤脂。'
+      },
+      {
+        id: 'r2',
+        title: '2. 蛋白質每日優先達標（~100g）',
+        desc: '守住肌肉與基礎代謝；若蛋白不足，直接用無糖高纖豆漿、即食舒肥雞胸肉或乳清蛋白補滿。'
+      },
+      {
+        id: 'r3',
+        title: '3. 執行「碳油蹺蹺板」調節法',
+        desc: '高碳日嚴控油脂、去蛋黃避油炸與厚重醬料；低碳日適度攝取鮭魚、酪梨、蛋黃等好油維持飽足與荷爾蒙。'
+      },
+      {
+        id: 'r4',
+        title: '4. 善用運動前後補醣窗口',
+        desc: '訓練前吃中低 GI 碳水供能、練後 30 分鐘內補蛋白＋適量碳水，將能量導向肌肝醣修復。'
+      },
+      {
+        id: 'r5',
+        title: '5. 維持訓練節奏與充足修復',
+        desc: '搭配週期訓練課表彈性調整當日碳水模式，補足 2,200–2,500ml 飲水與睡眠讓減脂更穩健。'
+      }
+    ];
+
+    // 自動配餐器：低／中／高碳日各 3 套（共 9 套台灣好買真實組合）
+    const MEAL_PLANS = {
+      low: [
+        {
+          name: '超商快速燃脂組',
+          meals: [
+            { slot: '早餐', note: '無糖高蛋白穩血糖', name: '統一陽光無加糖高纖豆漿 450ml + 茶葉蛋 2 顆', kcal: 311, p: 29.3, c: 16.4, f: 16.8 },
+            { slot: '午餐', note: '低醣高纖高飽足', name: '即食舒肥雞胸肉 100g + 燙青菜(不淋油) 2 份 + 水煮蛋 1 顆 + 橄欖油 1 茶匙', kcal: 302, p: 33.7, c: 12.5, f: 12.8 },
+            { slot: '晚餐', note: '優質魚油顧荷爾蒙', name: '香煎鮭魚菲力 100g + 燙青菜(不淋油) 2 份 + 嫩豆腐半盒', kcal: 358, p: 31.9, c: 14.5, f: 18.0 },
+            { slot: '點心補好油', note: '防夜間飢餓', name: '無調味綜合堅果 20g + 芭樂半顆', kcal: 179, p: 5.3, c: 17.7, f: 10.9 }
+          ]
+        },
+        {
+          name: '外食去皮控醣組',
+          meals: [
+            { slot: '早餐', note: '先喝 300ml 溫水', name: '統一陽光無加糖高纖豆漿 450ml + 所長茶葉蛋 2 顆', kcal: 311, p: 29.3, c: 16.4, f: 16.8 },
+            { slot: '午餐', note: '自助餐不吃飯多夾菜', name: '去皮滷雞腿 1 隻 + 炒青菜 2 格 + 滷豆干 2 片', kcal: 525, p: 45.9, c: 19.0, f: 29.2 },
+            { slot: '晚餐', note: '清爽低脂收尾', name: '即食舒肥雞胸肉 100g + 燙青菜(不淋油) 2 份 + 酪梨半顆', kcal: 297, p: 28.8, c: 18.0, f: 13.3 },
+            { slot: '加餐', note: '輕補蛋白', name: '純蛋白 2 顆 + 小番茄 10 顆', kcal: 67, p: 8.2, c: 7.8, f: 0.2 }
+          ]
+        },
+        {
+          name: '原型海鮮好油組',
+          meals: [
+            { slot: '早餐', note: '高纖豆奶開場', name: '義美無加糖厚濃豆奶 400ml + 水煮蛋 2 顆', kcal: 340, p: 33.0, c: 10.2, f: 18.4 },
+            { slot: '午餐', note: '低脂高蛋白主食', name: 'Subway 嫩烤雞胸沙拉(無醬) + 酪梨半顆 + 橄欖油 1 茶匙', kcal: 292, p: 21.4, c: 14.0, f: 17.8 },
+            { slot: '晚餐', note: '鯖魚 Omega-3', name: '烤鯖魚半片 100g + 燙青菜(不淋油) 2 份 + 滷豆干 2 片', kcal: 450, p: 38.9, c: 15.0, f: 25.2 },
+            { slot: '點心', note: '低GI水果', name: '藍莓 100g + 乳清蛋白半份', kcal: 117, p: 12.7, c: 16.0, f: 1.1 }
+          ]
+        }
+      ],
+      mid: [
+        {
+          name: 'Subway＋超商穩態組',
+          meals: [
+            { slot: '早餐', note: '穩血糖高蛋白', name: '統一陽光無加糖高纖豆漿 450ml + 茶葉蛋 1 顆', kcal: 236, p: 22.3, c: 15.4, f: 11.8 },
+            { slot: '午餐', note: '外食族最穩澱粉', name: 'Subway 6吋嫩烤雞胸(無起司無美乃滋) + 茶葉蛋 1 顆', kcal: 355, p: 30.0, c: 41.0, f: 8.0 },
+            { slot: '晚餐／練前', note: '跑課／重訓前 1.5hr', name: '香煎鮭魚菲力 100g + 台灣白飯熟重 100g + 燙青菜 2 份', kcal: 461, p: 27.5, c: 52.0, f: 14.3 },
+            { slot: '練後補蛋白', note: '30 分內快速修復', name: '乳清蛋白 1 份 + 烤地瓜(小 120g)', kcal: 270, p: 26.0, c: 38.0, f: 1.8 }
+          ]
+        },
+        {
+          name: '烤地瓜＋超商便利組',
+          meals: [
+            { slot: '早餐', note: '超商 1 分鐘買齊', name: '統一陽光無加糖高纖豆漿 450ml + 茶葉蛋 2 顆', kcal: 311, p: 29.3, c: 16.4, f: 16.8 },
+            { slot: '午餐', note: '抗性澱粉高飽足', name: '即食舒肥雞胸肉 100g + 烤地瓜(中 170g) + 燙青菜 2 份', kcal: 397, p: 30.1, c: 62.0, f: 3.5 },
+            { slot: '晚餐／練前', note: '均衡肉菜飯', name: '去皮滷雞腿 1 隻 + 台灣白飯熟重 100g + 燙青菜 2 份', kcal: 473, p: 35.5, c: 55.0, f: 11.3 },
+            { slot: '練後補蛋白', note: '低脂達標收尾', name: '乳清蛋白 1 份 + 芭樂半顆', kcal: 177, p: 25.5, c: 16.5, f: 1.8 }
+          ]
+        },
+        {
+          name: '健康餐盒＋白飯平衡組',
+          meals: [
+            { slot: '早餐', note: '溫和碳水開機', name: '統一陽光無加糖高纖豆漿 450ml + 全麥吐司 1 片 + 水煮蛋 1 顆', kcal: 353, p: 26.1, c: 36.9, f: 13.4 },
+            { slot: '午餐', note: '外食健康餐盒', name: '健康餐盒 (舒肥雞胸/半飯)', kcal: 430, p: 34.0, c: 46.0, f: 10.5 },
+            { slot: '晚餐／練前', note: '低脂白蝦＋白飯', name: '水煮白蝦 100g + 台灣白飯熟重 100g + 炒青菜 1 格 + 嫩豆腐半盒', kcal: 447, p: 33.8, c: 51.0, f: 11.3 },
+            { slot: '練後補充', note: '補蛋白與微量醣', name: '乳清蛋白 1 份', kcal: 120, p: 24.0, c: 3.0, f: 1.5 }
+          ]
+        }
+      ],
+      high: [
+        {
+          name: '跑者高醣低脂補醣組',
+          meals: [
+            { slot: '早餐', note: '高碳極低脂啟動', name: '烤地瓜(中 170g) + 統一陽光無加糖高纖豆漿 450ml', kcal: 373, p: 18.0, c: 64.4, f: 7.3 },
+            { slot: '午餐', note: '清爽無負擔澱粉', name: 'Subway 6吋嫩烤雞胸(無起司無美乃滋) + 即食舒肥雞胸肉半份', kcal: 338, p: 34.5, c: 40.5, f: 4.0 },
+            { slot: '晚餐／練前', note: '間歇／長跑黃金燃料', name: '即食舒肥雞胸肉 100g + 台灣白飯(熟重 170g/1碗) + 燙青菜 2 份', kcal: 496, p: 32.7, c: 81.7, f: 3.5 },
+            { slot: '練後黃金 30 分', note: '快速回補肌肝醣', name: '乳清蛋白 1 份 + 香蕉 1 根 + 奇異果 1 顆', kcal: 267, p: 26.3, c: 39.5, f: 2.2 }
+          ]
+        },
+        {
+          name: '超商補醣速配組',
+          meals: [
+            { slot: '早餐', note: '好吸收米飯碳水', name: '7-11 鮭魚御飯糰 1 顆 + 統一陽光無加糖高纖豆漿 450ml', kcal: 371, p: 21.1, c: 52.4, f: 10.6 },
+            { slot: '午餐', note: '高碳低油餐盒', name: '全家 炙燒嫩雞胸餐盒', kcal: 455, p: 32.0, c: 60.0, f: 9.5 },
+            { slot: '晚餐／練前', note: '高醣低脂雙主食', name: '即食舒肥雞胸肉 100g + 台灣白飯(熟重 150g) + 燙青菜 2 份', kcal: 460, p: 32.1, c: 73.5, f: 3.5 },
+            { slot: '練後補醣', note: '不超油完美達標', name: '乳清蛋白 1 份 + 香蕉 1 根', kcal: 215, p: 25.3, c: 27.0, f: 1.8 }
+          ]
+        },
+        {
+          name: '長距離 LSD 備戰組',
+          meals: [
+            { slot: '跑前早餐', note: '長跑前好消化不脹氣', name: '原味貝果 1 顆 + 香蕉 1 根 + 乳清蛋白半份', kcal: 420, p: 22.8, c: 77.5, f: 2.9 },
+            { slot: '跑後午餐', note: '足量碳水＋高蛋白', name: '即食舒肥雞胸肉 100g + 烤地瓜(中 170g) + 台灣白飯 100g + 燙青菜 1 份', kcal: 545, p: 31.0, c: 97.5, f: 3.3 },
+            { slot: '晚餐修復', note: '低脂鯛魚配飯', name: '鯛魚片 100g + 台灣白飯 100g + 燙青菜 2 份 + 純蛋白 2 顆', kcal: 392, p: 35.7, c: 52.4, f: 3.3 },
+            { slot: '加餐補蛋白', note: '低脂收尾', name: '乳清蛋白 1 份 + 蘋果 1 顆', kcal: 198, p: 24.4, c: 23.5, f: 1.8 }
+          ]
+        }
+      ]
+    };
+
+    // 預設一週碳循環藍圖（週一 0 ～ 週日 6）
+    const DEFAULT_WEEKLY = [
+      { day: '週一', mode: 'mid',  note: '肌力訓練' },
+      { day: '週二', mode: 'mid',  note: '輕鬆跑' },
+      { day: '週三', mode: 'mid',  note: '節奏跑' },
+      { day: '週四', mode: 'low',  note: '休息日' },
+      { day: '週五', mode: 'high', note: '跑班間歇' },
+      { day: '週六', mode: 'low',  note: '休息調整' },
+      { day: '週日', mode: 'high', note: '長距離 LSD' }
+    ];
+
+    // 蕭捷健公式重算紅線（51kg 預設回傳精準目標值）
+    function calcXiaoFormula(weightKg) {
+      const w = Math.max(35, Number(weightKg) || 51);
+      if (Math.abs(w - 51) < 0.05) {
+        return {
+          water: 2300,
+          low:  { kcal: 1200, p: 100, c: 60,  f: 62 },
+          mid:  { kcal: 1350, p: 100, c: 135, f: 45 },
+          high: { kcal: 1500, p: 100, c: 205, f: 30 }
+        };
+      }
+      const p = Math.round(w * 2.0);
+      const water = Math.min(3500, Math.max(2000, Math.round((w * 45) / 50) * 50));
+
+      const lowC = Math.round(w * 1.18);
+      const lowF = Math.round(w * 1.22);
+      const lowK = Math.round(((p * 4) + (lowC * 4) + (lowF * 9)) / 10) * 10;
+
+      const midC = Math.round(w * 2.65);
+      const midF = Math.round(w * 0.88);
+      const midK = Math.round(((p * 4) + (midC * 4) + (midF * 9)) / 10) * 10;
+
+      const highC = Math.round(w * 4.02);
+      const highF = Math.round(w * 0.59);
+      const highK = Math.round(((p * 4) + (highC * 4) + (highF * 9)) / 10) * 10;
+
+      return {
+        water,
+        low:  { kcal: lowK,  p, c: lowC,  f: lowF },
+        mid:  { kcal: midK,  p, c: midC,  f: midF },
+        high: { kcal: highK, p, c: highC, f: highF }
+      };
+    }
+
+    const DEFAULT_SETTINGS = {
+      currentWeight: 51.0,
+      targetWeight: 47.0,
+      height: 160,
+      targetDate: '2027-01-10',
+      targetName: '1/10 階段目標',
+      geminiApiKey: '',
+      geminiModel: 'gemini-2.5-flash',
+      macros: calcXiaoFormula(51.0)
+    };
+
+    const DEFAULT_MILESTONES = [
+      { id: 'ms1', date: '12/12', label: '期中檢核', weight: '49.0' },
+      { id: 'ms2', date: '1/10',  label: '目標達成', weight: '47.0' }
+    ];
+
+    // 全域狀態
+    let state = {
+      settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+      weeklyPlan: JSON.parse(JSON.stringify(DEFAULT_WEEKLY)),
+      dailyData: {},
+      customFoods: [],
+      weightHistory: [],
+      milestones: JSON.parse(JSON.stringify(DEFAULT_MILESTONES))
+    };
+
+    // UI 狀態
+    let activeTab = 'today';
+    let selectedDateKey = getTodayKey();
+    let selectedFoodCat = 'all';
+    let plannerIndex = { low: 0, mid: 0, high: 0 };
+    let toastTimer = null;
+    let confirmAction = null;
+
+    // 新增食物 Modal 專用：基準營養素與倍率狀態
+    let activeBaseMacros = null; // { kcal, p, c, f }
+    let activeMultiplier = 1;
+
+    // =========================================================================
+    // 2. 工具函式與資料持久化（含舊版相容遷移）
+    // =========================================================================
+    function formatDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getTodayKey() {
+      return formatDateKey(new Date());
+    }
+
+    function getMondayIndex(dateKey) {
+      const p = dateKey.split('-').map(Number);
+      const dt = new Date(p[0], p[1] - 1, p[2]);
+      const day = dt.getDay();
+      return day === 0 ? 6 : day - 1;
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function round1(num) {
+      return Math.round((Number(num) || 0) * 10) / 10;
+    }
+
+    function normalizeMacros(rawMacros, weightKg) {
+      const fallback = calcXiaoFormula(weightKg);
+      if (!rawMacros || typeof rawMacros !== 'object') return fallback;
+
+      // 若是新版格式
+      if (rawMacros.low && typeof rawMacros.low.kcal === 'number' && typeof rawMacros.low.p === 'number') {
+        return {
+          water: Number(rawMacros.water) || fallback.water,
+          low:  { kcal: Number(rawMacros.low.kcal) || 1200,  p: Number(rawMacros.low.p) || 100, c: Number(rawMacros.low.c) || 60,  f: Number(rawMacros.low.f) || 62 },
+          mid:  { kcal: Number(rawMacros.mid.kcal) || 1350,  p: Number(rawMacros.mid.p) || 100, c: Number(rawMacros.mid.c) || 135, f: Number(rawMacros.mid.f) || 45 },
+          high: { kcal: Number(rawMacros.high.kcal) || 1500, p: Number(rawMacros.high.p) || 100, c: Number(rawMacros.high.c) || 205, f: Number(rawMacros.high.f) || 30 }
+        };
+      }
+      // 舊版格式平滑遷移（保護既有用戶）
+      if (rawMacros.low && typeof rawMacros.low.kcalMax === 'number') {
+        const p = Number(rawMacros.protein) || 100;
+        return {
+          water: Number(rawMacros.water) || 2300,
+          low:  { kcal: rawMacros.low.kcalMin || 1200,  p, c: rawMacros.low.cMax || 60,  f: rawMacros.low.fMax || 62 },
+          mid:  { kcal: Math.round((rawMacros.mid.kcalMin + rawMacros.mid.kcalMax) / 2) || 1350, p, c: rawMacros.mid.cMax || 135, f: rawMacros.mid.fMax || 45 },
+          high: { kcal: rawMacros.high.kcalMax || 1500, p, c: rawMacros.high.cMax || 205, f: rawMacros.high.fMax || 30 }
+        };
+      }
+      return fallback;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            const mergedSettings = Object.assign(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), parsed.settings || {});
+            mergedSettings.macros = normalizeMacros(parsed.settings && parsed.settings.macros, mergedSettings.currentWeight);
+            state.settings = mergedSettings;
+            if (Array.isArray(parsed.weeklyPlan) && parsed.weeklyPlan.length === 7) state.weeklyPlan = parsed.weeklyPlan;
+            if (parsed.dailyData && typeof parsed.dailyData === 'object') state.dailyData = parsed.dailyData;
+            if (Array.isArray(parsed.customFoods)) state.customFoods = parsed.customFoods;
+            if (Array.isArray(parsed.weightHistory)) state.weightHistory = parsed.weightHistory;
+            if (Array.isArray(parsed.milestones)) state.milestones = parsed.milestones;
+          }
+        }
+      } catch (err) {
+        console.warn('讀取本機資料失敗：', err);
+      }
+
+      if (state.weightHistory.length === 0) {
+        const now = new Date();
+        const d1 = new Date(now); d1.setDate(now.getDate() - 6);
+        const d2 = new Date(now); d2.setDate(now.getDate() - 3);
+        const cw = Number(state.settings.currentWeight) || 51.0;
+        state.weightHistory = [
+          { date: formatDateKey(d1), weight: round1(cw + 0.4) },
+          { date: formatDateKey(d2), weight: round1(cw + 0.2) },
+          { date: getTodayKey(), weight: cw }
+        ];
+        saveState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('寫入本機資料失敗：', err);
+      }
+    }
+
+    function getDayData(dateKey) {
+      const monIdx = getMondayIndex(dateKey);
+      const blueprintMode = (state.weeklyPlan[monIdx] && state.weeklyPlan[monIdx].mode) || 'mid';
+      if (!state.dailyData[dateKey]) {
+        state.dailyData[dateKey] = {
+          mode: blueprintMode,
+          manualMode: false,
+          water: 0,
+          foods: [],
+          rules: { r1: false, r2: false, r3: false, r4: false, r5: false }
+        };
+      } else if (!state.dailyData[dateKey].manualMode) {
+        state.dailyData[dateKey].mode = blueprintMode;
+      }
+      return state.dailyData[dateKey];
+    }
+
+    function showToast(msg) {
+      const wrap = document.getElementById('toastWrap');
+      document.getElementById('toastPill').textContent = msg;
+      wrap.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => wrap.classList.remove('show'), 2500);
+    }
+
+    function openConfirm(title, message, okLabel, callback) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmOkBtn').textContent = okLabel || '確認';
+      confirmAction = callback;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmAction = null;
+    }
+
+    function copyTextSafely(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    // =========================================================================
+    // 3. 主畫面與三頁分頁渲染
+    // =========================================================================
+    function renderAll() {
+      renderHeader();
+      renderBottomTabs();
+      if (activeTab === 'today') renderTodayTab();
+      if (activeTab === 'rules') renderRulesTab();
+      if (activeTab === 'plan') renderPlanTab();
+    }
+
+    function renderHeader() {
+      const dayRec = getDayData(selectedDateKey);
+      const spec = state.settings.macros[dayRec.mode] || state.settings.macros.mid;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const tp = (state.settings.targetDate || '2027-01-10').split('-').map(Number);
+      const targetDt = new Date(tp[0], tp[1] - 1, tp[2]);
+      const diffDays = Math.ceil((targetDt - today) / 86400000);
+      const countdown = diffDays > 0
+        ? `倒數 ${diffDays} 天`
+        : diffDays === 0 ? '就是今天！' : `已過 ${Math.abs(diffDays)} 天`;
+
+      document.getElementById('goalPill').innerHTML =
+        `🎯 ${escapeHtml(state.settings.targetName)} ${Number(state.settings.targetWeight).toFixed(1)} kg（${countdown}）`;
+
+      document.getElementById('redlineBar').innerHTML = `
+        <strong>紅線</strong>
+        <span>${spec.kcal.toLocaleString()} kcal</span>
+        <span class="redline-sep">|</span>
+        <span>蛋白 ${spec.p}g</span>
+        <span class="redline-sep">|</span>
+        <span>碳水 ${spec.c}g</span>
+        <span class="redline-sep">|</span>
+        <span>脂肪 ${dayRec.mode === 'high' ? '≤' : ''}${spec.f}g</span>
+      `;
+
+      document.querySelectorAll('#modeSwitcher .mode-btn').forEach(btn => {
+        const m = btn.dataset.mode;
+        btn.className = 'mode-btn';
+        if (m === dayRec.mode) {
+          btn.classList.add(m === 'low' ? 'active-low' : m === 'mid' ? 'active-mid' : 'active-high');
+        }
+      });
+    }
+
+    function renderBottomTabs() {
+      document.getElementById('tab-today').classList.toggle('hidden', activeTab !== 'today');
+      document.getElementById('tab-rules').classList.toggle('hidden', activeTab !== 'rules');
+      document.getElementById('tab-plan').classList.toggle('hidden', activeTab !== 'plan');
+
+      document.querySelectorAll('.ios-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === activeTab);
+      });
+    }
+
+    // --- TAB 1：今日結算 ---
+    function renderTodayTab() {
+      const dayRec = getDayData(selectedDateKey);
+      const macros = state.settings.macros;
+      const spec = macros[dayRec.mode] || macros.mid;
+
+      const dp = selectedDateKey.split('-').map(Number);
+      const dt = new Date(dp[0], dp[1] - 1, dp[2]);
+      const wk = ['日', '一', '二', '三', '四', '五', '六'];
+      const isToday = selectedDateKey === getTodayKey();
+      document.getElementById('dateLabel').textContent = `${dp[1]}/${dp[2]}（週${wk[dt.getDay()]}）${isToday ? '・今天' : ''}`;
+      document.getElementById('jumpTodayBtn').classList.toggle('hidden', isToday);
+
+      const sums = dayRec.foods.reduce((acc, item) => {
+        acc.kcal += Number(item.kcal) || 0;
+        acc.p += Number(item.p) || 0;
+        acc.c += Number(item.c) || 0;
+        acc.f += Number(item.f) || 0;
+        return acc;
+      }, { kcal: 0, p: 0, c: 0, f: 0 });
+
+      const kcal = Math.round(sums.kcal);
+      const p = round1(sums.p);
+      const c = round1(sums.c);
+      const f = round1(sums.f);
+
+      document.getElementById('kcalConsumed').textContent = kcal.toLocaleString();
+      document.getElementById('kcalTargetText').textContent = `/ ${spec.kcal.toLocaleString()} kcal`;
+
+      const pctKcal = Math.min(100, Math.round((kcal / Math.max(1, spec.kcal)) * 100));
+      const fill = document.getElementById('kcalProgressFill');
+      const pill = document.getElementById('kcalStatusPill');
+      fill.style.width = `${pctKcal}%`;
+
+      if (kcal > spec.kcal + 50) {
+        fill.style.background = 'var(--terra)';
+        pill.className = 'status-pill status-danger tabular';
+        pill.textContent = `超標 +${(kcal - spec.kcal).toLocaleString()} kcal`;
+      } else if (kcal >= spec.kcal - 80) {
+        fill.style.background = 'var(--sage)';
+        pill.className = 'status-pill status-ok tabular';
+        pill.textContent = '精準達標 ✓';
+      } else {
+        fill.style.background = 'var(--sage)';
+        pill.className = 'status-pill status-ok tabular';
+        pill.textContent = `還可吃 ${(spec.kcal - kcal).toLocaleString()} kcal`;
+      }
+
+      // 碳油蹺蹺板即時警示
+      const alerts = [];
+      if (dayRec.mode === 'high' && f > spec.f) {
+        alerts.push({
+          cls: 'is-danger',
+          text: `🚨 高碳日油脂超標（${f}g ＞ 上限 ${spec.f}g）：高醣＋高油最易囤脂，接下來請選純蛋白、舒肥雞胸、去醬燙青菜！`
+        });
+      }
+      if (dayRec.mode === 'low' && c > spec.c) {
+        alerts.push({
+          cls: 'is-warn',
+          text: `⚠️ 低碳日碳水超標（${c}g ＞ 目標 ${spec.c}g）：剩餘餐次請避開澱粉與水果，改以魚肉蛋豆菜為主。`
+        });
+      }
+      if (dayRec.mode === 'mid' && f > spec.f + 5) {
+        alerts.push({
+          cls: 'is-warn',
+          text: `⚖️ 中碳日油脂偏高（${f}g ＞ ${spec.f}g）：下一餐建議去掉蛋黃或改吃無油燙菜平衡。`
+        });
+      }
+
+      const pGap = round1(spec.p - p);
+      if (pGap <= 0) {
+        alerts.push({
+          cls: 'is-ok',
+          text: `🎉 恭喜蛋白質達標（${p}g / ${spec.p}g）！肌肉防線與基礎代謝穩固。`
+        });
+      } else {
+        alerts.push({
+          cls: '',
+          text: `💪 蛋白質目標 ${spec.p}g，目前還差 ${pGap}g，優先吃夠避免掉肌。`
+        });
+      }
+
+      document.getElementById('seesawAlerts').innerHTML = alerts
+        .map(a => `<div class="alert-box ${a.cls}">${a.text}</div>`)
+        .join('');
+
+      // 三大營養素 SVG 圓環
+      const circ = 2 * Math.PI * 27;
+      const updateRing = (rId, pId, vId, remId, val, target, color) => {
+        const ratio = target > 0 ? Math.min(1, val / target) : 0;
+        const pct = target > 0 ? Math.round((val / target) * 100) : 0;
+        const diff = round1(target - val);
+        const el = document.getElementById(rId);
+        el.style.strokeDashoffset = (circ * (1 - ratio)).toFixed(2);
+        el.setAttribute('stroke', color);
+        document.getElementById(pId).textContent = `${pct}%`;
+        document.getElementById(vId).textContent = `${val} / ${target}g`;
+        document.getElementById(remId).textContent = diff >= 0 ? `剩 ${diff}g` : `超 +${Math.abs(diff)}g`;
+        document.getElementById(remId).style.color = diff < 0 && rId !== 'ringP' ? 'var(--terra)' : 'var(--ink-muted)';
+      };
+
+      const cColor = dayRec.mode === 'low' ? '#5C7662' : dayRec.mode === 'mid' ? '#C4912F' : '#D97736';
+      const fColor = f > spec.f ? '#C85A53' : '#8A7B65';
+      updateRing('ringP', 'pctP', 'valP', 'remP', p, spec.p, '#5C7662');
+      updateRing('ringC', 'pctC', 'valC', 'remC', c, spec.c, cColor);
+      updateRing('ringF', 'pctF', 'valF', 'remF', f, spec.f, fColor);
+
+      // 飲水進度
+      const wGoal = macros.water || 2300;
+      const wVal = Math.max(0, dayRec.water || 0);
+      const wPct = Math.min(100, Math.round((wVal / wGoal) * 100));
+      document.getElementById('waterValueText').textContent = `${wVal.toLocaleString()} / ${wGoal.toLocaleString()} ml`;
+      document.getElementById('waterProgressFill').style.width = `${wPct}%`;
+
+      renderSmartHelper(kcal, p, c, f, spec, dayRec.mode);
+      renderQuickFoods();
+      renderLoggedFoods(dayRec.foods);
+    }
+
+    function renderSmartHelper(kcal, p, c, f, spec, mode) {
+      const remKcal = spec.kcal - kcal;
+      const remP = Math.max(0, round1(spec.p - p));
+      const remC = Math.max(0, round1(spec.c - c));
+      const remF = Math.max(0, round1(spec.f - f));
+      const badge = document.getElementById('helperBadge');
+      const txt = document.getElementById('helperText');
+
+      if (kcal === 0) {
+        badge.textContent = mode === 'low' ? '低碳燃脂日' : mode === 'mid' ? '中碳日常日' : '高碳補醣日';
+        txt.innerHTML = mode === 'low'
+          ? '餐前先喝 <strong>300ml 溫水</strong>，推薦用「統一陽光無加糖高纖豆漿 450ml＋茶葉蛋 2 顆」開場，快速補進近 30g 蛋白且不升血糖。'
+          : mode === 'mid'
+            ? '把今日 <strong>135g 碳水</strong>集中分配在午餐（Subway 或烤地瓜）與訓練前，兼顧課表表現與穩定減脂。'
+            : '今天大方吃優質碳水補肌肝醣（烤地瓜、台灣白飯、香蕉），同時嚴守<strong>脂肪 ≤' + spec.f + 'g</strong> 的碳油蹺蹺板紅線！';
+        return;
+      }
+
+      if (remKcal < -80) {
+        badge.textContent = '熱量微超標';
+        txt.innerHTML = `今日熱量超出 ${Math.abs(remKcal)} kcal，放寬心多喝溫開水即可；${remP >= 12 ? `若蛋白仍差 ${remP}g，建議單補 1 份乳清蛋白或即食舒肥雞胸肉（僅約 115–120 kcal）` : '今晚早點休息就是最好的代謝調整'}。`;
+        return;
+      }
+
+      if (remP >= 20) {
+        badge.textContent = `還差 ${remP}g 蛋白`;
+        if (remF <= 6) {
+          txt.innerHTML = `還差 <strong>${remP}g 蛋白</strong>，但油脂空間只剩 ${remF}g → 最佳解法：<strong>即食舒肥雞胸肉 100g (P 23g, F 2g)</strong> 或 <strong>乳清蛋白 1 份 (P 24g, F 1.5g)</strong>，極低脂補滿！`;
+        } else {
+          txt.innerHTML = `還差 <strong>${remP}g 蛋白</strong>（熱量餘額 ${remKcal} kcal）→ 推薦直接補 <strong>統一無糖高纖豆漿 450ml + 茶葉蛋 1 顆 (P 22.3g)</strong> 或 <strong>即食雞胸肉 100g</strong>。`;
+        }
+      } else if (remP > 0) {
+        badge.textContent = `只差 ${remP}g 蛋白`;
+        txt.innerHTML = `蛋白質只差 <strong>${remP}g</strong>！補 <strong>1 瓶無糖高纖豆漿 450ml</strong> 或 <strong>1–2 顆茶葉蛋</strong> 就能達標${mode === 'high' && remC >= 35 ? `；高碳日碳水還有 ${remC}g 空間，記得補 1 份烤地瓜或白飯回補肝醣！` : '。'}`;
+      } else {
+        badge.textContent = '蛋白達標 ✓';
+        if (mode === 'high' && remC >= 40 && remKcal >= 150) {
+          txt.innerHTML = `蛋白質已達標！高碳日碳水還剩 <strong>${remC}g</strong>，建議搭配 <strong>烤地瓜 170g (C 50g)</strong>、<strong>台灣白飯 150g (C 61.5g)</strong> 或 <strong>香蕉 1 根</strong> 補滿肌肝醣。`;
+        } else if (mode === 'low' && remF >= 12 && remKcal >= 100) {
+          txt.innerHTML = `蛋白達標且控醣漂亮！低碳日若微餓，可補 <strong>無調味堅果 20g</strong> 或 <strong>水煮蛋</strong> 補足好油與飽足感。`;
+        } else {
+          txt.innerHTML = `今日三大營養素比例非常漂亮！剩餘約 <strong>${Math.max(0, remKcal)} kcal</strong> 彈性空間，補足飲水與睡眠就能完美收尾。`;
+        }
+      }
+    }
+
+    function renderQuickFoods() {
+      document.querySelectorAll('#foodCategoryRow .cat-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === selectedFoodCat);
+      });
+
+      const featuredItems = FEATURED_QUICK_IDS
+        .map(id => TW_FOOD_DB.find(f => f.id === id))
+        .filter(Boolean);
+
+      const customItems = state.customFoods.map(f => Object.assign({}, f, { quick: 'custom', isCustom: true }));
+
+      let list = [];
+      if (selectedFoodCat === 'all') {
+        list = [...customItems, ...featuredItems];
+      } else if (selectedFoodCat === 'custom') {
+        list = customItems;
+      } else {
+        list = TW_FOOD_DB.filter(item => item.quick === selectedFoodCat).slice(0, 18);
+      }
+
+      const listEl = document.getElementById('quickFoodList');
+      if (list.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center;font-size:12.5px;color:var(--ink-muted);padding:18px 8px;">還沒有「我的常用」食物，點上方按鈕搜尋台灣食物庫或用 AI 估算後勾選儲存即可！</div>`;
+        return;
+      }
+
+      listEl.innerHTML = list.map(item => `
+        <div class="food-item-row">
+          <button type="button" data-add-food="${item.id}" class="food-item-trigger quick-add-trigger">
+            <div style="min-width:0;flex:1;">
+              <div class="food-item-name">
+                ${item.isCustom ? '<span style="font-size:10.5px;background:var(--sage-light);color:var(--sage-dark);padding:1px 6px;border-radius:6px;margin-right:4px;">常用</span>' : ''}${escapeHtml(item.name)}
+              </div>
+              <div class="food-item-macros tabular">${item.kcal} kcal ・ P ${item.p}g ・ C ${item.c}g ・ F ${item.f}g</div>
+            </div>
+            <span class="food-add-icon">＋</span>
+          </button>
+          ${item.isCustom ? `<button type="button" data-del-custom="${item.id}" class="del-icon-btn del-custom-food-btn" title="移除常用">✕</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderLoggedFoods(foods) {
+      document.getElementById('loggedCountBadge').textContent = `${foods.length} 筆`;
+      const container = document.getElementById('loggedFoodsList');
+      if (foods.length === 0) {
+        container.innerHTML = `<div style="background:var(--bg-soft);border:1px dashed var(--border);border-radius:14px;padding:18px 12px;text-align:center;font-size:12.5px;color:var(--ink-muted);">今日尚未記錄餐點，點上方快速食物或使用「搜尋庫 / AI 估算」記一筆吧！</div>`;
+        return;
+      }
+
+      container.innerHTML = foods.map((item, idx) => `
+        <div class="logged-row">
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="tabular" style="font-size:11px;font-weight:600;color:var(--ink-muted);flex-shrink:0;">${escapeHtml(item.time || '')}</span>
+              <span style="font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.name)}</span>
+            </div>
+            <div class="tabular" style="font-size:11.5px;color:var(--ink-secondary);margin-top:2px;">
+              <strong style="color:var(--ink);">${Math.round(item.kcal)} kcal</strong> ・ P ${item.p}g ・ C ${item.c}g ・ F ${item.f}g
+            </div>
+          </div>
+          <button type="button" data-del-log="${idx}" class="del-icon-btn del-log-btn" title="刪除紀錄">✕</button>
+        </div>
+      `).join('');
+    }
+
+    // --- TAB 2：決策鐵則與自動配餐 ---
+    function renderRulesTab() {
+      const dayRec = getDayData(selectedDateKey);
+      const spec = state.settings.macros[dayRec.mode] || state.settings.macros.mid;
+      let done = 0;
+
+      document.getElementById('rulesChecklist').innerHTML = DAILY_RULES.map(rule => {
+        const checked = !!dayRec.rules[rule.id];
+        if (checked) done++;
+        const title = rule.id === 'r2' ? `2. 蛋白質每日優先達標（~${spec.p}g）` : rule.title;
+        return `
+          <button type="button" data-rule="${rule.id}" class="rule-card ${checked ? 'is-done' : ''}">
+            <span class="rule-check">
+              <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 10.5 8.2 14.5 16 6"></polyline>
+              </svg>
+            </span>
+            <div style="flex:1;min-width:0;">
+              <div class="rule-title">${title}</div>
+              <p class="rule-desc">${rule.desc}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('rulesProgressBadge').textContent = `${done}/${DAILY_RULES.length}`;
+
+      const mode = dayRec.mode;
+      const plans = MEAL_PLANS[mode] || MEAL_PLANS.mid;
+      const idx = plannerIndex[mode] % plans.length;
+      const plan = plans[idx];
+
+      const badge = document.getElementById('plannerModeBadge');
+      badge.textContent = mode === 'low' ? '🟢 低碳日' : mode === 'mid' ? '🟡 中碳日' : '🟠 高碳日';
+      badge.className = 'status-pill ' + (mode === 'low' ? 'status-ok' : mode === 'mid' ? 'status-warn' : 'status-danger');
+      document.getElementById('plannerSetTitle').textContent = `方案 ${idx + 1}/${plans.length}：${plan.name}`;
+
+      const sum = plan.meals.reduce((acc, m) => {
+        acc.kcal += m.kcal; acc.p += m.p; acc.c += m.c; acc.f += m.f;
+        return acc;
+      }, { kcal: 0, p: 0, c: 0, f: 0 });
+
+      document.getElementById('plannerSummary').innerHTML = `
+        <div><div style="font-size:11px;color:var(--ink-secondary);">總熱量</div><div style="font-size:15px;font-weight:700;margin-top:2px;">${Math.round(sum.kcal)}</div></div>
+        <div><div style="font-size:11px;color:var(--ink-secondary);">蛋白質</div><div style="font-size:15px;font-weight:700;color:var(--sage);margin-top:2px;">${round1(sum.p)}g</div></div>
+        <div><div style="font-size:11px;color:var(--ink-secondary);">碳水</div><div style="font-size:15px;font-weight:700;color:var(--amber-dark);margin-top:2px;">${round1(sum.c)}g</div></div>
+        <div><div style="font-size:11px;color:var(--ink-secondary);">脂肪</div><div style="font-size:15px;font-weight:700;color:var(--terra);margin-top:2px;">${round1(sum.f)}g</div></div>
+      `;
+
+      document.getElementById('plannerMeals').innerHTML = plan.meals.map((meal, mIdx) => `
+        <div class="meal-slot-card">
+          <div class="meal-slot-top">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="slot-badge">${meal.slot}</span>
+              <span style="font-size:11.5px;color:var(--ink-secondary);">${meal.note}</span>
+            </div>
+            <button type="button" data-single-meal="${mIdx}" class="btn-pill-sage single-meal-btn" style="padding:4px 9px;font-size:11.5px;">＋ 帶入</button>
+          </div>
+          <div style="font-size:13.5px;font-weight:600;line-height:1.4;color:var(--ink);">${meal.name}</div>
+          <div class="tabular" style="font-size:11.5px;color:var(--ink-secondary);">${meal.kcal} kcal ・ P ${meal.p}g ・ C ${meal.c}g ・ F ${meal.f}g</div>
+        </div>
+      `).join('');
+    }
+
+    // --- TAB 3：週期藍圖與體重趨勢 ---
+    function renderPlanTab() {
+      const todayIdx = getMondayIndex(getTodayKey());
+      const macros = state.settings.macros;
+      const meta = {
+        low:  { label: '🟢 低碳日', cls: 'pill-low' },
+        mid:  { label: '🟡 中碳日', cls: 'pill-mid' },
+        high: { label: '🟠 高碳日', cls: 'pill-high' }
+      };
+
+      let cLow = 0, cMid = 0, cHigh = 0, kcalSum = 0;
+
+      document.getElementById('weeklyList').innerHTML = state.weeklyPlan.map((item, idx) => {
+        if (item.mode === 'low') cLow++;
+        else if (item.mode === 'mid') cMid++;
+        else cHigh++;
+        kcalSum += (macros[item.mode] || macros.mid).kcal;
+
+        const isToday = idx === todayIdx;
+        return `
+          <div class="week-row ${isToday ? 'is-today' : ''}">
+            <div class="week-day-col">
+              <div style="font-size:13px;font-weight:700;color:${isToday ? 'var(--sage-dark)' : 'var(--ink)'};">${item.day}</div>
+              ${isToday ? '<div style="font-size:10px;font-weight:700;color:var(--sage);">今天</div>' : ''}
+            </div>
+            <button type="button" data-wk-idx="${idx}" class="week-mode-pill wk-toggle-btn ${meta[item.mode].cls}">${meta[item.mode].label}</button>
+            <input type="text" data-wk-note="${idx}" class="week-note-input wk-note-field" value="${escapeHtml(item.note)}" aria-label="${item.day}訓練備註" />
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('weeklySummary').innerHTML = `
+        <span>高 ${cHigh} ／ 中 ${cMid} ／ 低 ${cLow} 天</span>
+        <span>週均約 <strong style="color:var(--sage-dark);">${Math.round(kcalSum / 7).toLocaleString()} kcal</strong></span>
+      `;
+
+      renderCarbWaveSVG(macros);
+      renderWeightSection();
+    }
+
+    function renderCarbWaveSVG(macros) {
+      const W = 380, H = 165, padL = 18, padR = 14, padT = 28, padB = 28;
+      const chartW = W - padL - padR;
+      const chartH = H - padT - padB;
+      const carbVal = { low: macros.low.c, mid: macros.mid.c, high: macros.high.c };
+      const maxC = Math.max(220, carbVal.high + 25);
+      const colors = { low: '#5C7662', mid: '#CFA042', high: '#D97736' };
+
+      const step = chartW / 7;
+      const barW = 24;
+      const pts = [];
+      let bars = '';
+
+      state.weeklyPlan.forEach((d, i) => {
+        const v = carbVal[d.mode] || 135;
+        const bh = Math.max(14, (v / maxC) * chartH);
+        const cx = padL + step * i + step / 2;
+        const x = cx - barW / 2;
+        const y = padT + chartH - bh;
+        pts.push(`${cx.toFixed(1)},${(y - 5).toFixed(1)}`);
+
+        bars += `
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${bh.toFixed(1)}" rx="8" fill="${colors[d.mode]}" opacity="0.92"></rect>
+          <text x="${cx.toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2F3631">${v}g</text>
+          <text x="${cx.toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="11" font-weight="600" fill="#676D66">${d.day}</text>
+        `;
+      });
+
+      const guides = [carbVal.low, carbVal.mid, carbVal.high].map(g => {
+        const gy = padT + chartH - (g / maxC) * chartH;
+        return `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}" stroke="#E6E0D5" stroke-dasharray="3 3" stroke-width="1"></line>`;
+      }).join('');
+
+      document.getElementById('carbWaveChart').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="本週碳水波浪長條圖">
+          ${guides}
+          <polyline points="${pts.join(' ')}" fill="none" stroke="#5C7662" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.55"></polyline>
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function renderWeightSection() {
+      const targetW = Number(state.settings.targetWeight) || 47.0;
+      const sorted = [...state.weightHistory].sort((a, b) => a.date.localeCompare(b.date));
+      const latestW = sorted.length ? sorted[sorted.length - 1].weight : Number(state.settings.currentWeight);
+      const diff = round1(latestW - targetW);
+
+      document.getElementById('weightGapLabel').textContent = diff > 0
+        ? `最新體重 ${latestW.toFixed(1)} kg・距離目標 ${targetW.toFixed(1)} kg 還差 ${diff.toFixed(1)} kg`
+        : `最新體重 ${latestW.toFixed(1)} kg・恭喜已達階段目標 ${targetW.toFixed(1)} kg 🎉`;
+
+      const recent = sorted.slice(-10);
+      const W = 380, H = 175, padL = 36, padR = 20, padT = 22, padB = 28;
+      const chartW = W - padL - padR;
+      const chartH = H - padT - padB;
+
+      const vals = [...recent.map(r => r.weight), targetW];
+      const minW = Math.floor(Math.min(...vals) - 0.8);
+      const maxW = Math.ceil(Math.max(...vals) + 0.8);
+      const span = Math.max(2, maxW - minW);
+      const getY = v => padT + chartH - ((v - minW) / span) * chartH;
+      const targetY = getY(targetW);
+
+      const pts = recent.map((item, idx) => {
+        const x = recent.length === 1 ? padL + chartW / 2 : padL + (idx / (recent.length - 1)) * chartW;
+        return { x, y: getY(item.weight), item };
+      });
+
+      const lineStr = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const areaStr = pts.length > 1
+        ? `${pts[0].x.toFixed(1)},${(padT + chartH).toFixed(1)} ${lineStr} ${pts[pts.length - 1].x.toFixed(1)},${(padT + chartH).toFixed(1)}`
+        : '';
+
+      const yAxis = [minW, round1((minW + maxW) / 2), maxW].map(v => {
+        const y = getY(v);
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#EAE4D9" stroke-width="1"></line>
+          <text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#8C867C">${v}</text>
+        `;
+      }).join('');
+
+      const dots = pts.map(p => `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.3" fill="#FFFFFF" stroke="#5C7662" stroke-width="2.4"></circle>
+        <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#2F3631">${p.item.weight.toFixed(1)}</text>
+        <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9.5" fill="#7D786F">${p.item.date.slice(5).replace('-', '/')}</text>
+      `).join('');
+
+      document.getElementById('weightTrendChart').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="體重變化趨勢折線圖">
+          <defs>
+            <linearGradient id="wGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5C7662" stop-opacity="0.22"></stop>
+              <stop offset="100%" stop-color="#5C7662" stop-opacity="0.01"></stop>
+            </linearGradient>
+          </defs>
+          ${yAxis}
+          <line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${W - padR}" y2="${targetY.toFixed(1)}" stroke="#C85A53" stroke-width="1.6" stroke-dasharray="5 4"></line>
+          <text x="${W - padR}" y="${(targetY - 5).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="#C85A53">目標 ${targetW.toFixed(1)} kg</text>
+          ${areaStr ? `<polygon points="${areaStr}" fill="url(#wGrad)"></polygon>` : ''}
+          ${pts.length > 1 ? `<polyline points="${lineStr}" fill="none" stroke="#5C7662" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></polyline>` : ''}
+          ${dots}
+        </svg>
+      `;
+
+      document.getElementById('weightTags').innerHTML = [...sorted].reverse().slice(0, 6).map(item => `
+        <span class="weight-tag tabular">
+          <span>${item.date.slice(5).replace('-', '/')}</span>
+          <strong style="color:var(--ink);">${item.weight.toFixed(1)}kg</strong>
+          <button type="button" data-del-w="${item.date}" class="del-weight-btn" style="color:var(--ink-muted);font-size:11px;padding:0 2px;">✕</button>
+        </span>
+      `).join('');
+
+      const msWrap = document.getElementById('milestonesList');
+      if (state.milestones.length === 0) {
+        msWrap.innerHTML = `<div style="font-size:12px;color:var(--ink-muted);">尚未新增檢核點標記</div>`;
+      } else {
+        msWrap.innerHTML = state.milestones.map(m => `
+          <div class="milestone-row">
+            <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+              <span class="tabular" style="background:var(--sage-light);color:var(--sage-dark);font-weight:700;font-size:11.5px;padding:2px 7px;border-radius:7px;flex-shrink:0;">${escapeHtml(m.date)}</span>
+              <span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(m.label)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">
+              ${m.weight ? `<span class="tabular" style="font-weight:700;color:var(--ink-secondary);">${escapeHtml(m.weight)} kg</span>` : ''}
+              <button type="button" data-del-ms="${m.id}" class="del-ms-btn" style="color:var(--ink-muted);font-size:12px;padding:2px 4px;">✕</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // =========================================================================
+    // 4. 升級功能 A：內建台灣食物自動搜尋庫 + 份量倍率換算
+    // =========================================================================
+    function resetCustomFoodModal() {
+      document.getElementById('customFoodForm').reset();
+      document.getElementById('cfSaveToLib').checked = true;
+      document.getElementById('searchDropdown').classList.add('hidden');
+      document.getElementById('searchDropdown').innerHTML = '';
+      document.getElementById('searchQuickHints').classList.remove('hidden');
+      document.getElementById('cfSourceBanner').classList.add('hidden');
+      document.getElementById('portionBar').classList.add('hidden');
+      activeBaseMacros = null;
+      activeMultiplier = 1;
+      updatePortionButtons(1);
+    }
+
+    function showSourceBanner(type, htmlContent) {
+      const el = document.getElementById('cfSourceBanner');
+      el.className = `source-banner ${type}`;
+      el.innerHTML = htmlContent;
+      el.classList.remove('hidden');
+    }
+
+    function updatePortionButtons(mult) {
+      activeMultiplier = mult;
+      document.querySelectorAll('#portionBar .portion-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.mult) === mult);
+      });
+    }
+
+    function applyBaseMacrosWithMultiplier(base, mult) {
+      activeBaseMacros = {
+        kcal: Number(base.kcal) || 0,
+        p: Number(base.p) || 0,
+        c: Number(base.c) || 0,
+        f: Number(base.f) || 0
+      };
+      updatePortionButtons(mult);
+      document.getElementById('cfKcal').value = Math.round(activeBaseMacros.kcal * mult);
+      document.getElementById('cfP').value = round1(activeBaseMacros.p * mult);
+      document.getElementById('cfC').value = round1(activeBaseMacros.c * mult);
+      document.getElementById('cfF').value = round1(activeBaseMacros.f * mult);
+      document.getElementById('portionBar').classList.remove('hidden');
+    }
+
+    function runFoodAutoSearch(keyword) {
+      const q = keyword.trim().toLowerCase();
+      const dropdown = document.getElementById('searchDropdown');
+      const hints = document.getElementById('searchQuickHints');
+
+      if (!q) {
+        dropdown.classList.add('hidden');
+        dropdown.innerHTML = '';
+        hints.classList.remove('hidden');
+        return;
+      }
+      hints.classList.add('hidden');
+
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const customPool = state.customFoods.map(f => ({
+        id: f.id,
+        name: f.name,
+        cat: '我的常用',
+        alias: '',
+        kcal: f.kcal,
+        p: f.p,
+        c: f.c,
+        f: f.f,
+        isCustom: true
+      }));
+
+      const combined = [...customPool, ...TW_FOOD_DB];
+      const matches = combined.filter(item => {
+        const hay = `${item.name} ${item.alias || ''} ${item.cat || ''}`.toLowerCase();
+        return tokens.every(tk => hay.includes(tk));
+      }).slice(0, 12);
+
+      if (matches.length === 0) {
+        dropdown.innerHTML = `
+          <div style="padding:11px 12px;font-size:12.5px;color:var(--ink-secondary);line-height:1.45;">
+            內建台灣食物庫查無完全符合項目，可直接點右上角 <strong>「✨ AI 估算」</strong> 讓 Gemini 即時計算！
+          </div>
+        `;
+        dropdown.classList.remove('hidden');
+        return;
+      }
+
+      dropdown.innerHTML = matches.map(item => `
+        <button type="button" class="search-item" data-pick-id="${escapeHtml(item.id)}" data-pick-custom="${item.isCustom ? '1' : '0'}">
+          <div class="search-item-top">
+            <span class="search-item-name">${escapeHtml(item.name)}</span>
+            <span class="search-item-tag ${item.isCustom ? 'is-custom' : ''}">${item.isCustom ? '⭐ 我的常用' : escapeHtml(item.cat)}</span>
+          </div>
+          <div class="search-item-macros tabular">
+            ${item.kcal} kcal ｜ 蛋白 ${item.p}g ／ 碳水 ${item.c}g ／ 脂肪 ${item.f}g
+          </div>
+        </button>
+      `).join('');
+      dropdown.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 5. 升級功能 B：Gemini AI 一鍵自動估算（直接呼叫 Google REST API）
+    // =========================================================================
+    async function callGeminiNutritionAPI(foodQuery, apiKey, primaryModel) {
+      const prompt = `你是專業台灣註冊營養師，嚴格依照台灣衛福部食藥署(TFDA)食品營養成分資料庫、台灣7-11/全家超商營養標示與台灣外食標準份量（例如：台灣熟白飯 100g = 183 kcal, 蛋白 3.1g, 碳水 41g, 脂肪 0.3g）估算以下食物的總營養素：
+
+「${foodQuery}」
+
+請只回傳純 JSON 物件（不要任何額外說明文字），格式如下：
+{"kcal": 數值, "p": 蛋白質克數, "c": 碳水化合物克數, "f": 脂肪克數, "note": "簡短估算份量依據，限25字以內"}`;
+
+      const modelsToTry = [primaryModel || 'gemini-2.5-flash'];
+      if (modelsToTry[0] !== 'gemini-2.0-flash') {
+        modelsToTry.push('gemini-2.0-flash');
+      }
+
+      let lastError = null;
+      for (let i = 0; i < modelsToTry.length; i++) {
+        const model = modelsToTry[i];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.2
+            }
+          })
+        });
+
+        if (response.status === 404 && i < modelsToTry.length - 1) {
+          continue; // 自動降級嘗試備援模型
+        }
+
+        if (!response.ok) {
+          let errMsg = `HTTP ${response.status}`;
+          try {
+            const errJson = await response.json();
+            if (errJson && errJson.error && errJson.error.message) {
+              errMsg = errJson.error.message;
+            }
+          } catch (e) {}
+          const errorObj = new Error(errMsg);
+          errorObj.status = response.status;
+          lastError = errorObj;
+          throw errorObj;
+        }
+
+        const data = await response.json();
+        const rawText = data && data.candidates && data.candidates[0] &&
+                        data.candidates[0].content && data.candidates[0].content.parts &&
+                        data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+        if (!rawText) {
+          throw new Error('AI 未回傳有效內容');
+        }
+
+        // 安全解析 JSON（自動剝離潛在 markdown 程式碼圍欄）
+        let cleaned = rawText.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        const firstBrace = cleaned.indexOf('{');
+        const lastBrace = cleaned.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace !== -1) {
+          cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+        }
+
+        const parsed = JSON.parse(cleaned);
+        if (typeof parsed.kcal !== 'number' || isNaN(parsed.kcal)) {
+          throw new Error('回傳數值格式不完整');
+        }
+        return {
+          kcal: Math.max(0, Math.round(parsed.kcal)),
+          p: Math.max(0, round1(parsed.p)),
+          c: Math.max(0, round1(parsed.c)),
+          f: Math.max(0, round1(parsed.f)),
+          note: String(parsed.note || '依台灣一般外食標準份量估算').slice(0, 40),
+          usedModel: model
+        };
+      }
+      throw lastError || new Error('無法連線至 Gemini API');
+    }
+
+    async function handleAiEstimateClick() {
+      const foodName = document.getElementById('cfName').value.trim();
+      if (!foodName) {
+        showSourceBanner('is-ai', '請先在上方輸入食物或餐點描述（例如：「所長茶葉蛋 2顆」或「自助餐烤鯖魚+半碗白飯+兩樣炒青菜」），再點 AI 估算。');
+        document.getElementById('cfName').focus();
+        return;
+      }
+
+      const apiKey = (state.settings.geminiApiKey || '').trim();
+      if (!apiKey) {
+        showSourceBanner('is-ai', `
+          <div>尚未設定 Gemini API Key，請先貼上免費金鑰即可啟用 AI 估算（或直接點選上方內建台灣食物庫）。</div>
+          <div>
+            <button type="button" id="goToApiKeyBtn" class="btn-secondary" style="background:#FFFFFF;border-color:var(--amber-border);color:var(--amber-dark);padding:7px 12px;font-size:12.5px;">
+              ⚙️ 前往設定 API Key
+            </button>
+          </div>
+        `);
+        const goBtn = document.getElementById('goToApiKeyBtn');
+        if (goBtn) {
+          goBtn.addEventListener('click', () => {
+            document.getElementById('customFoodModal').classList.add('hidden');
+            openSettingsModal(true);
+          });
+        }
+        return;
+      }
+
+      const btn = document.getElementById('aiEstimateBtn');
+      const iconEl = document.getElementById('aiBtnIcon');
+      const labelEl = document.getElementById('aiBtnLabel');
+      btn.disabled = true;
+      iconEl.innerHTML = '<span class="ai-spinner"></span>';
+      labelEl.textContent = 'AI 估算中...';
+      document.getElementById('searchDropdown').classList.add('hidden');
+
+      try {
+        const result = await callGeminiNutritionAPI(foodName, apiKey, state.settings.geminiModel);
+        applyBaseMacrosWithMultiplier(result, 1);
+        showSourceBanner('is-ai', `
+          <div><strong>✨ Gemini AI 估算完成：</strong>${escapeHtml(result.note)}</div>
+          <div style="font-size:11.5px;opacity:0.85;">已套用下方份量倍率（目前 1x），確認無誤後即可儲存記錄。</div>
+        `);
+        showToast('✨ AI 營養素已自動填入！');
+      } catch (err) {
+        let friendlyMsg = '無法完成估算，請檢查網路連線後重試。';
+        if (err && (err.status === 400 || err.status === 401 || err.status === 403)) {
+          friendlyMsg = 'API Key 無效或無權限，請到「⚙️ 設定與備份」檢查金鑰是否複製完整。';
+        } else if (err && err.status === 429) {
+          friendlyMsg = '目前呼叫頻率已達免費額度上限，請稍候約 30 秒後再試一次。';
+        } else if (err && err.message) {
+          friendlyMsg = `估算發生錯誤：${err.message}`;
+        }
+        showSourceBanner('is-error', `❌ ${escapeHtml(friendlyMsg)}`);
+      } finally {
+        btn.disabled = false;
+        iconEl.textContent = '✨';
+        labelEl.textContent = 'AI 估算';
+      }
+    }
+
+    // 測試 Gemini API 連線
+    async function handleTestApiKey() {
+      const key = document.getElementById('setApiKey').value.trim();
+      const model = document.getElementById('setAiModel').value;
+      const feedback = document.getElementById('apiTestFeedback');
+      const btn = document.getElementById('testApiKeyBtn');
+
+      if (!key) {
+        feedback.className = 'source-banner is-error';
+        feedback.textContent = '請先貼上 Gemini API Key 再測試連線。';
+        feedback.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '測試中...';
+      feedback.className = 'source-banner is-ai';
+      feedback.textContent = '正在連線 Google Gemini API 驗證金鑰...';
+      feedback.classList.remove('hidden');
+
+      try {
+        const res = await callGeminiNutritionAPI('水煮蛋 1 顆', key, model);
+        state.settings.geminiApiKey = key;
+        state.settings.geminiModel = res.usedModel || model;
+        saveState();
+        feedback.className = 'source-banner is-db';
+        feedback.innerHTML = `✅ <strong>連線成功並已自動儲存！</strong>（使用模型：<code>${escapeHtml(res.usedModel)}</code>，實測回傳水煮蛋 ${res.kcal} kcal）`;
+        showToast('✅ Gemini API 連線驗證成功！');
+      } catch (err) {
+        feedback.className = 'source-banner is-error';
+        if (err && (err.status === 400 || err.status === 401 || err.status === 403)) {
+          feedback.textContent = '❌ 驗證失敗：API Key 無效或未啟用，請確認是否完整複製 AIza 開頭的金鑰。';
+        } else if (err && err.status === 429) {
+          feedback.textContent = '⚠️ 金鑰有效但目前觸發免費頻率限制，稍等片刻即可正常使用。';
+        } else {
+          feedback.textContent = `❌ 連線失敗：${err && err.message ? err.message : '請檢查網路連線'}`;
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🧪 測試連線';
+      }
+    }
+
+    // =========================================================================
+    // 6. 設定 Modal 控制
+    // =========================================================================
+    function populateMacroInputs(m) {
+      document.getElementById('setWater').value = m.water || 2300;
+      document.getElementById('ovLowKcal').value = m.low.kcal;
+      document.getElementById('ovLowP').value = m.low.p;
+      document.getElementById('ovLowC').value = m.low.c;
+      document.getElementById('ovLowF').value = m.low.f;
+
+      document.getElementById('ovMidKcal').value = m.mid.kcal;
+      document.getElementById('ovMidP').value = m.mid.p;
+      document.getElementById('ovMidC').value = m.mid.c;
+      document.getElementById('ovMidF').value = m.mid.f;
+
+      document.getElementById('ovHighKcal').value = m.high.kcal;
+      document.getElementById('ovHighP').value = m.high.p;
+      document.getElementById('ovHighC').value = m.high.c;
+      document.getElementById('ovHighF').value = m.high.f;
+    }
+
+    function openSettingsModal(scrollToApiKey) {
+      document.getElementById('setWeight').value = state.settings.currentWeight;
+      document.getElementById('setTargetWeight').value = state.settings.targetWeight;
+      document.getElementById('setHeight').value = state.settings.height || 160;
+      document.getElementById('setTargetDate').value = state.settings.targetDate;
+      document.getElementById('setTargetName').value = state.settings.targetName;
+      populateMacroInputs(state.settings.macros);
+
+      const keyInput = document.getElementById('setApiKey');
+      keyInput.value = state.settings.geminiApiKey || '';
+      keyInput.type = 'password';
+      document.getElementById('setAiModel').value = state.settings.geminiModel || 'gemini-2.5-flash';
+      document.getElementById('apiTestFeedback').classList.add('hidden');
+      document.getElementById('restoreJsonInput').value = '';
+
+      document.getElementById('settingsModal').classList.remove('hidden');
+
+      if (scrollToApiKey) {
+        setTimeout(() => {
+          const sec = document.getElementById('geminiSettingsSection');
+          if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          keyInput.focus();
+        }, 120);
+      }
+    }
+
+    // =========================================================================
+    // 7. 全部互動事件綁定
+    // =========================================================================
+    function bindEvents() {
+      // 頂部三段碳循環切換
+      document.getElementById('modeSwitcher').addEventListener('click', e => {
+        const btn = e.target.closest('.mode-btn');
+        if (!btn) return;
+        const mode = btn.dataset.mode;
+        const dayRec = getDayData(selectedDateKey);
+        dayRec.mode = mode;
+        dayRec.manualMode = true;
+        saveState();
+        renderAll();
+        showToast(mode === 'low' ? '已切換：🟢 低碳日（燃脂）' : mode === 'mid' ? '已切換：🟡 中碳日（日常訓練）' : '已切換：🟠 高碳日（補醣控油）');
+      });
+
+      // 底部 3 分頁列
+      document.querySelectorAll('.ios-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // 日期切換
+      document.getElementById('prevDateBtn').addEventListener('click', () => {
+        const p = selectedDateKey.split('-').map(Number);
+        const d = new Date(p[0], p[1] - 1, p[2]);
+        d.setDate(d.getDate() - 1);
+        selectedDateKey = formatDateKey(d);
+        renderAll();
+      });
+      document.getElementById('nextDateBtn').addEventListener('click', () => {
+        const p = selectedDateKey.split('-').map(Number);
+        const d = new Date(p[0], p[1] - 1, p[2]);
+        d.setDate(d.getDate() + 1);
+        selectedDateKey = formatDateKey(d);
+        renderAll();
+      });
+      document.getElementById('jumpTodayBtn').addEventListener('click', () => {
+        selectedDateKey = getTodayKey();
+        renderAll();
+      });
+
+      // 飲水加減按鈕（+300ml / +200ml / -100ml）
+      document.querySelectorAll('.water-adj-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const delta = Number(btn.dataset.water) || 0;
+          const dayRec = getDayData(selectedDateKey);
+          dayRec.water = Math.max(0, (dayRec.water || 0) + delta);
+          saveState();
+          renderTodayTab();
+          showToast(delta > 0 ? `💧 飲水 +${delta}ml（累計 ${dayRec.water.toLocaleString()} ml）` : `💧 飲水 ${delta}ml（累計 ${dayRec.water.toLocaleString()} ml）`);
+        });
+      });
+
+      // 快速記錄區分類切換
+      document.getElementById('foodCategoryRow').addEventListener('click', e => {
+        const pill = e.target.closest('.cat-pill');
+        if (!pill) return;
+        selectedFoodCat = pill.dataset.cat;
+        renderQuickFoods();
+      });
+
+      // 快速記錄區點擊加入 / 刪除我的常用
+      document.getElementById('quickFoodList').addEventListener('click', e => {
+        const delCustom = e.target.closest('.del-custom-food-btn');
+        if (delCustom) {
+          const id = delCustom.dataset.delCustom;
+          state.customFoods = state.customFoods.filter(f => f.id !== id);
+          saveState();
+          renderQuickFoods();
+          showToast('已從「我的常用」移除');
+          return;
+        }
+
+        const addBtn = e.target.closest('.quick-add-trigger');
+        if (!addBtn) return;
+        const fid = addBtn.dataset.addFood;
+        const food = state.customFoods.find(f => f.id === fid) || TW_FOOD_DB.find(f => f.id === fid);
+        if (!food) return;
+
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const dayRec = getDayData(selectedDateKey);
+        dayRec.foods.push({
+          id: 'log_' + Date.now() + Math.random().toString(16).slice(2, 5),
+          name: food.name,
+          kcal: food.kcal,
+          p: food.p,
+          c: food.c,
+          f: food.f,
+          time: timeStr
+        });
+        saveState();
+        renderTodayTab();
+        showToast(`已記錄：${food.name}`);
+      });
+
+      // 刪除單筆餐點與清空今日
+      document.getElementById('loggedFoodsList').addEventListener('click', e => {
+        const btn = e.target.closest('.del-log-btn');
+        if (!btn) return;
+        const idx = Number(btn.dataset.delLog);
+        const dayRec = getDayData(selectedDateKey);
+        dayRec.foods.splice(idx, 1);
+        saveState();
+        renderTodayTab();
+        showToast('已刪除該筆紀錄');
+      });
+
+      document.getElementById('clearTodayBtn').addEventListener('click', () => {
+        const dayRec = getDayData(selectedDateKey);
+        if (dayRec.foods.length === 0) {
+          showToast('今日尚未記錄餐點');
+          return;
+        }
+        openConfirm(
+          '清空當日餐點？',
+          `將移除 ${selectedDateKey} 的 ${dayRec.foods.length} 筆餐點（飲水與鐵則打勾會保留）。`,
+          '確認清空',
+          () => {
+            dayRec.foods = [];
+            saveState();
+            renderTodayTab();
+            showToast('已清空當日餐點紀錄');
+          }
+        );
+      });
+
+      // --- Modal 1：新增自訂食物（搜尋庫 + 倍率 + AI 估算）---
+      document.getElementById('openCustomFoodModalBtn').addEventListener('click', () => {
+        resetCustomFoodModal();
+        document.getElementById('customFoodModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('cfName').focus(), 100);
+      });
+
+      document.getElementById('closeCustomFoodModalBtn').addEventListener('click', () => {
+        document.getElementById('customFoodModal').classList.add('hidden');
+      });
+      document.getElementById('customFoodModal').addEventListener('click', e => {
+        if (e.target.id === 'customFoodModal') document.getElementById('customFoodModal').classList.add('hidden');
+      });
+
+      // 輸入即時搜尋
+      document.getElementById('cfName').addEventListener('input', e => {
+        runFoodAutoSearch(e.target.value);
+      });
+
+      // 點擊快捷提示詞
+      document.getElementById('searchQuickHints').addEventListener('click', e => {
+        const chip = e.target.closest('.hint-chip');
+        if (!chip) return;
+        const kw = chip.dataset.hint;
+        const inp = document.getElementById('cfName');
+        inp.value = kw;
+        runFoodAutoSearch(kw);
+        inp.focus();
+      });
+
+      // 點選下拉搜尋建議項
+      document.getElementById('searchDropdown').addEventListener('click', e => {
+        const itemBtn = e.target.closest('.search-item');
+        if (!itemBtn) return;
+        const id = itemBtn.dataset.pickId;
+        const isCustom = itemBtn.dataset.pickCustom === '1';
+        const picked = isCustom
+          ? state.customFoods.find(f => f.id === id)
+          : TW_FOOD_DB.find(f => f.id === id);
+        if (!picked) return;
+
+        document.getElementById('cfName').value = picked.name;
+        document.getElementById('searchDropdown').classList.add('hidden');
+        applyBaseMacrosWithMultiplier(picked, 1);
+        showSourceBanner(
+          'is-db',
+          isCustom
+            ? '<strong>⭐ 我的常用清單</strong>：已自動帶入營養素，可用下方份量倍率微調。'
+            : `<strong>📚 內建台灣食物庫（${escapeHtml(picked.cat)}）</strong>：已依台灣標準標示自動帶入，可切換下方份量倍率。`
+        );
+      });
+
+      // 份量倍率快捷按鈕
+      document.getElementById('portionBar').addEventListener('click', e => {
+        const btn = e.target.closest('.portion-btn');
+        if (!btn || !activeBaseMacros) return;
+        const mult = Number(btn.dataset.mult) || 1;
+        applyBaseMacrosWithMultiplier(activeBaseMacros, mult);
+      });
+
+      // 若使用者手動修改任一數值，取消倍率高亮避免干擾
+      ['cfKcal', 'cfP', 'cfC', 'cfF'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          document.querySelectorAll('#portionBar .portion-btn').forEach(b => b.classList.remove('active'));
+        });
+      });
+
+      // 點擊「✨ AI 估算」
+      document.getElementById('aiEstimateBtn').addEventListener('click', handleAiEstimateClick);
+
+      // 送出儲存並記錄到今日
+      document.getElementById('customFoodForm').addEventListener('submit', e => {
+        e.preventDefault();
+        let name = document.getElementById('cfName').value.trim();
+        const kcal = Math.round(Number(document.getElementById('cfKcal').value) || 0);
+        const p = round1(document.getElementById('cfP').value);
+        const c = round1(document.getElementById('cfC').value);
+        const f = round1(document.getElementById('cfF').value);
+        const saveLib = document.getElementById('cfSaveToLib').checked;
+        if (!name) return;
+
+        // 若有套用非 1x 倍率且名稱未標記，自動附加倍率讓紀錄更清晰
+        const activeBtn = document.querySelector('#portionBar .portion-btn.active');
+        const mult = activeBtn ? Number(activeBtn.dataset.mult) : 1;
+        if (mult !== 1 && !name.includes(`${mult}x`)) {
+          name = `${name} (${mult}x)`;
+        }
+
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const dayRec = getDayData(selectedDateKey);
+        dayRec.foods.push({ id: 'log_' + Date.now(), name, kcal, p, c, f, time: timeStr });
+
+        if (saveLib) {
+          const exists = state.customFoods.some(x => x.name === name && x.kcal === kcal);
+          if (!exists) {
+            state.customFoods.unshift({ id: 'cf_' + Date.now(), name, kcal, p, c, f });
+          }
+        }
+
+        saveState();
+        document.getElementById('customFoodModal').classList.add('hidden');
+        renderTodayTab();
+        showToast(`已記錄：${name}`);
+      });
+
+      // --- TAB 2：鐵則與配餐 ---
+      document.getElementById('rulesChecklist').addEventListener('click', e => {
+        const card = e.target.closest('.rule-card');
+        if (!card) return;
+        const rid = card.dataset.rule;
+        const dayRec = getDayData(selectedDateKey);
+        dayRec.rules[rid] = !dayRec.rules[rid];
+        saveState();
+        renderRulesTab();
+      });
+
+      document.getElementById('shufflePlanBtn').addEventListener('click', () => {
+        const mode = getDayData(selectedDateKey).mode;
+        plannerIndex[mode] = (plannerIndex[mode] + 1) % MEAL_PLANS[mode].length;
+        renderRulesTab();
+        showToast(`已切換：${MEAL_PLANS[mode][plannerIndex[mode]].name}`);
+      });
+
+      document.getElementById('plannerMeals').addEventListener('click', e => {
+        const btn = e.target.closest('.single-meal-btn');
+        if (!btn) return;
+        const mIdx = Number(btn.dataset.singleMeal);
+        const dayRec = getDayData(selectedDateKey);
+        const plan = MEAL_PLANS[dayRec.mode][plannerIndex[dayRec.mode] % MEAL_PLANS[dayRec.mode].length];
+        const meal = plan.meals[mIdx];
+        if (!meal) return;
+
+        dayRec.foods.push({
+          id: 'plan_' + Date.now(),
+          name: `[${meal.slot}] ${meal.name}`,
+          kcal: meal.kcal, p: meal.p, c: meal.c, f: meal.f,
+          time: meal.slot.slice(0, 2)
+        });
+        saveState();
+        showToast(`已將「${meal.slot}」帶入今日結算`);
+      });
+
+      document.getElementById('importPlanBtn').addEventListener('click', () => {
+        const dayRec = getDayData(selectedDateKey);
+        const plan = MEAL_PLANS[dayRec.mode][plannerIndex[dayRec.mode] % MEAL_PLANS[dayRec.mode].length];
+        openConfirm(
+          '一鍵帶入整套配餐？',
+          `將把「${plan.name}」的 ${plan.meals.length} 餐加入 ${selectedDateKey} 的今日結算清單。`,
+          '確認帶入',
+          () => {
+            plan.meals.forEach((meal, i) => {
+              dayRec.foods.push({
+                id: `plan_${Date.now()}_${i}`,
+                name: `[${meal.slot}] ${meal.name}`,
+                kcal: meal.kcal, p: meal.p, c: meal.c, f: meal.f,
+                time: meal.slot.slice(0, 2)
+              });
+            });
+            saveState();
+            activeTab = 'today';
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`📥 已帶入「${plan.name}」！`);
+          }
+        );
+      });
+
+      // --- TAB 3：週期藍圖與體重 ---
+      document.getElementById('weeklyList').addEventListener('click', e => {
+        const btn = e.target.closest('.wk-toggle-btn');
+        if (!btn) return;
+        const idx = Number(btn.dataset.wkIdx);
+        const order = ['low', 'mid', 'high'];
+        const cur = state.weeklyPlan[idx].mode;
+        state.weeklyPlan[idx].mode = order[(order.indexOf(cur) + 1) % order.length];
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('weeklyList').addEventListener('change', e => {
+        if (!e.target.classList.contains('wk-note-field')) return;
+        const idx = Number(e.target.dataset.wkNote);
+        state.weeklyPlan[idx].note = e.target.value.trim();
+        saveState();
+        showToast('已儲存課表備註');
+      });
+
+      document.getElementById('weightForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const val = Number(document.getElementById('weightInput').value);
+        if (!val || val < 30 || val > 180) return;
+        const tk = getTodayKey();
+        const found = state.weightHistory.find(w => w.date === tk);
+        if (found) found.weight = round1(val);
+        else state.weightHistory.push({ date: tk, weight: round1(val) });
+        state.settings.currentWeight = round1(val);
+        saveState();
+        document.getElementById('weightInput').value = '';
+        renderAll();
+        showToast(`⚖️ 已記錄今日體重 ${val.toFixed(1)} kg`);
+      });
+
+      document.getElementById('weightTags').addEventListener('click', e => {
+        const btn = e.target.closest('.del-weight-btn');
+        if (!btn) return;
+        const d = btn.dataset.delW;
+        state.weightHistory = state.weightHistory.filter(w => w.date !== d);
+        saveState();
+        renderWeightSection();
+        showToast('已移除該筆體重紀錄');
+      });
+
+      document.getElementById('toggleMilestoneFormBtn').addEventListener('click', () => {
+        document.getElementById('milestoneForm').classList.toggle('hidden');
+      });
+
+      document.getElementById('milestoneForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const date = document.getElementById('msDateInput').value.trim();
+        const label = document.getElementById('msLabelInput').value.trim();
+        const weight = document.getElementById('msWeightInput').value.trim();
+        if (!date || !label) return;
+        state.milestones.push({ id: 'ms_' + Date.now(), date, label, weight });
+        saveState();
+        e.target.reset();
+        document.getElementById('milestoneForm').classList.add('hidden');
+        renderWeightSection();
+        showToast('🏁 已新增檢核點');
+      });
+
+      document.getElementById('milestonesList').addEventListener('click', e => {
+        const btn = e.target.closest('.del-ms-btn');
+        if (!btn) return;
+        const id = btn.dataset.delMs;
+        state.milestones = state.milestones.filter(m => m.id !== id);
+        saveState();
+        renderWeightSection();
+      });
+
+      // --- Modal 2：設定、API Key 與安全備份 ---
+      document.getElementById('openSettingsBtn').addEventListener('click', () => openSettingsModal(false));
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        document.getElementById('settingsModal').classList.add('hidden');
+      });
+      document.getElementById('settingsModal').addEventListener('click', e => {
+        if (e.target.id === 'settingsModal') document.getElementById('settingsModal').classList.add('hidden');
+      });
+
+      document.getElementById('recalcFormulaBtn').addEventListener('click', () => {
+        const w = Number(document.getElementById('setWeight').value) || 51.0;
+        populateMacroInputs(calcXiaoFormula(w));
+        showToast(`已依 ${w.toFixed(1)} kg 套用蕭捷健公式重算`);
+      });
+
+      document.getElementById('settingsForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.settings.currentWeight = round1(document.getElementById('setWeight').value || 51);
+        state.settings.targetWeight = round1(document.getElementById('setTargetWeight').value || 47);
+        state.settings.height = round1(document.getElementById('setHeight').value || 160);
+        state.settings.targetDate = document.getElementById('setTargetDate').value || '2027-01-10';
+        state.settings.targetName = document.getElementById('setTargetName').value.trim() || '1/10 階段目標';
+        state.settings.macros = {
+          water: Number(document.getElementById('setWater').value) || 2300,
+          low: {
+            kcal: Number(document.getElementById('ovLowKcal').value) || 1200,
+            p: Number(document.getElementById('ovLowP').value) || 100,
+            c: Number(document.getElementById('ovLowC').value) || 60,
+            f: Number(document.getElementById('ovLowF').value) || 62
+          },
+          mid: {
+            kcal: Number(document.getElementById('ovMidKcal').value) || 1350,
+            p: Number(document.getElementById('ovMidP').value) || 100,
+            c: Number(document.getElementById('ovMidC').value) || 135,
+            f: Number(document.getElementById('ovMidF').value) || 45
+          },
+          high: {
+            kcal: Number(document.getElementById('ovHighKcal').value) || 1500,
+            p: Number(document.getElementById('ovHighP').value) || 100,
+            c: Number(document.getElementById('ovHighC').value) || 205,
+            f: Number(document.getElementById('ovHighF').value) || 30
+          }
+        };
+        saveState();
+        document.getElementById('settingsModal').classList.add('hidden');
+        renderAll();
+        showToast('💾 目標與紅線設定已更新！');
+      });
+
+      // Gemini API Key 控制項
+      document.getElementById('toggleApiKeyVisBtn').addEventListener('click', () => {
+        const inp = document.getElementById('setApiKey');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      document.getElementById('clearApiKeyBtn').addEventListener('click', () => {
+        document.getElementById('setApiKey').value = '';
+        state.settings.geminiApiKey = '';
+        saveState();
+        document.getElementById('apiTestFeedback').classList.add('hidden');
+        showToast('已清除本機 Gemini API Key');
+      });
+
+      document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+        state.settings.geminiApiKey = document.getElementById('setApiKey').value.trim();
+        state.settings.geminiModel = document.getElementById('setAiModel').value;
+        saveState();
+        showToast(state.settings.geminiApiKey ? '🔑 Gemini AI 金鑰已儲存於本機！' : '已儲存（目前未填寫金鑰）');
+      });
+
+      document.getElementById('testApiKeyBtn').addEventListener('click', handleTestApiKey);
+
+      // 安全備份（自動排除 geminiApiKey）
+      document.getElementById('copyBackupBtn').addEventListener('click', () => {
+        try {
+          const safeState = JSON.parse(JSON.stringify(state));
+          if (safeState.settings) {
+            delete safeState.settings.geminiApiKey;
+          }
+          const payload = JSON.stringify({ version: 3, exportedAt: new Date().toISOString(), data: safeState });
+          if (copyTextSafely(payload)) {
+            showToast('📋 已複製安全備份 JSON（已自動排除 API Key）');
+          } else {
+            document.getElementById('restoreJsonInput').value = payload;
+            showToast('已填入下方欄位，請全選複製保存');
+          }
+        } catch (err) {
+          showToast('匯出失敗，請稍後再試');
+        }
+      });
+
+      // 還原備份（保留本機既有的 geminiApiKey）
+      document.getElementById('restoreBackupBtn').addEventListener('click', () => {
+        const raw = document.getElementById('restoreJsonInput').value.trim();
+        if (!raw) {
+          showToast('請先在欄位貼上備份 JSON 文字');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          const incoming = parsed.data ? parsed.data : parsed;
+          if (!incoming || !incoming.settings || !Array.isArray(incoming.weeklyPlan)) {
+            throw new Error('格式不符');
+          }
+          openConfirm(
+            '確認還原備份資料？',
+            '將以貼上的備份覆蓋目前飲食紀錄、週藍圖與體重歷史（本機 Gemini API Key 會自動保留）。',
+            '確認還原',
+            () => {
+              const existingKey = state.settings.geminiApiKey || '';
+              const existingModel = state.settings.geminiModel || 'gemini-2.5-flash';
+              incoming.settings = Object.assign(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), incoming.settings);
+              incoming.settings.macros = normalizeMacros(incoming.settings.macros, incoming.settings.currentWeight);
+              if (!incoming.settings.geminiApiKey) {
+                incoming.settings.geminiApiKey = existingKey;
+              }
+              if (!incoming.settings.geminiModel) {
+                incoming.settings.geminiModel = existingModel;
+              }
+              state = incoming;
+              saveState();
+              document.getElementById('settingsModal').classList.add('hidden');
+              renderAll();
+              showToast('✅ 資料已成功還原！');
+            }
+          );
+        } catch (err) {
+          showToast('❌ JSON 格式無效，請確認是否完整貼上');
+        }
+      });
+
+      // Confirm Modal 按鈕
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        const fn = confirmAction;
+        closeConfirm();
+        if (typeof fn === 'function') fn();
+      });
+    }
+
+    // 啟動初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
